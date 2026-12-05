@@ -395,3 +395,18 @@ footer {
 .hours-save:disabled{opacity:.65;cursor:wait}
 .hours-feedback{margin:12px 0}
 @media(max-width:700px){.hours-row{grid-template-columns:1fr 1fr;gap:12px}.hours-day{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}.hours-save{width:100%}}
+
+
+/* Editor de horarios y descansos flexibles */
+.hours-row-expanded{grid-template-columns:minmax(145px,1.1fr) 1fr 1fr}
+.hours-breaks{grid-column:1/-1;padding-top:12px;border-top:1px solid #edf1ee}
+.hours-break-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.hours-break-heading strong{font-size:12px;color:#526b5e}
+.hours-add-break,.hours-remove-break{padding:8px 11px;border:1px solid #d5e3da;border-radius:8px;background:#fff;color:#16845c;font-size:11px;font-weight:700;cursor:pointer}
+.hours-break-item{display:flex;align-items:flex-end;gap:12px;margin:8px 0;padding:10px;border-radius:9px;background:#f7faf8}
+.hours-break-item .hours-time{flex:1}
+.hours-remove-break{color:#b42318}
+.hours-no-break{margin:0;color:#9aa79f;font-size:11px}
+.hours-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.hours-actions .register-submit{margin-top:0}
+@media(max-width:700px){.hours-row-expanded{grid-template-columns:1fr 1fr}.hours-break-item{flex-wrap:wrap}.hours-break-item .hours-time{min-width:110px}.hours-break-item .hours-remove-break{align-self:flex-end}}
