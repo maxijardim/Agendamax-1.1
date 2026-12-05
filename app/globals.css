@@ -604,3 +604,19 @@ footer {
 .agenda-month-events .month-event-confirmed{background:#eaf5ee}
 .agenda-month-events .month-event-completed{background:#eef1f3}
 .agenda-month-events .month-event-rejected,.agenda-month-events .month-event-canceled{opacity:.65}
+
+
+/* Configuración de descansos por profesional */
+.staff-hours-day-block{padding:12px 0;border-bottom:1px solid #e8efea}
+.staff-hours-day-block:last-child{border-bottom:0}
+.staff-breaks-list{margin:8px 0 0 12px;padding:9px 12px;border-left:2px solid #dcebe1;border-radius:0 8px 8px 0;background:#f7faf8}
+.staff-breaks-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.staff-breaks-heading strong{color:#527060;font-size:11px}
+.staff-breaks-heading button{padding:5px 9px;border:1px solid #d7e7dc;border-radius:6px;background:#fff;color:#087d55;font-size:11px;font-weight:700;cursor:pointer}
+.staff-breaks-heading button:disabled{opacity:.45;cursor:not-allowed}
+.staff-break-row{display:flex;align-items:center;gap:8px;margin-top:6px;color:#66786e;font-size:11px}
+.staff-break-row input[type=time]{width:112px;max-width:112px;padding:7px;border:1px solid #dce7df;border-radius:6px;background:#fff;color:#294b39}
+.staff-break-row button{padding:5px 8px;font-size:10px}
+.staff-no-breaks{color:#9aa79f;font-size:10px}
+.staff-hours-card .service-form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:620px){.staff-break-row{flex-wrap:wrap}.staff-break-row input[type=time]{width:95px;max-width:95px}.staff-hours-card .service-form-actions button{flex:1}}
