@@ -273,6 +273,8 @@ on public.business_hour_breaks(business_hours_id);
 
 alter table public.business_hour_breaks enable row level security;
 
+grant select, insert, update, delete on public.business_hour_breaks to authenticated;
+
 drop policy if exists "members read own business hour breaks" on public.business_hour_breaks;
 create policy "members read own business hour breaks"
 on public.business_hour_breaks for select to authenticated
