@@ -256,3 +256,49 @@ with check (
 );
 
 -- No se concede lectura pública de citas ni de datos privados de clientes.
+
+
+-- Descansos configurables: cada jornada puede tener tantos intervalos como necesite.
+create table if not exists public.business_hour_breaks (
+  id uuid primary key default gen_random_uuid(),
+  business_hours_id uuid not null references public.business_hours(id) on delete cascade,
+  start_time time not null,
+  end_time time not null,
+  created_at timestamptz not null default now(),
+  check (end_time > start_time)
+);
+
+create index if not exists business_hour_breaks_hours_id_idx
+on public.business_hour_breaks(business_hours_id);
+
+alter table public.business_hour_breaks enable row level security;
+
+drop policy if exists "members read own business hour breaks" on public.business_hour_breaks;
+create policy "members read own business hour breaks"
+on public.business_hour_breaks for select to authenticated
+using (
+  exists (
+    select 1 from public.business_hours h
+    where h.id = business_hour_breaks.business_hours_id
+      and (public.is_business_member(h.business_id) or public.is_agendamax_superadmin())
+  )
+);
+
+drop policy if exists "members manage own business hour breaks" on public.business_hour_breaks;
+create policy "members manage own business hour breaks"
+on public.business_hour_breaks for all to authenticated
+using (
+  exists (
+    select 1 from public.business_hours h
+    where h.id = business_hour_breaks.business_hours_id
+      and (public.is_business_member(h.business_id) or public.is_agendamax_superadmin())
+  )
+)
+with check (
+  exists (
+    select 1 from public.business_hours h
+    where h.id = business_hour_breaks.business_hours_id
+      and (public.is_business_member(h.business_id) or public.is_agendamax_superadmin())
+  )
+);
+
