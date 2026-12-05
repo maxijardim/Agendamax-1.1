@@ -538,3 +538,14 @@ footer {
 .service-form .staff-color-picker input[type="color"]::-webkit-color-swatch-wrapper{width:100%;height:100%;padding:0;border-radius:50%}
 .service-form .staff-color-picker input[type="color"]::-webkit-color-swatch{border:0;border-radius:50%}
 .service-form .staff-color-picker input[type="color"]::-moz-color-swatch{border:0;border-radius:50%}
+
+
+/* Agenda por columnas de profesionales */
+.agenda-staff-columns{display:grid;position:relative;min-width:0;height:100%;border-left:1px solid #edf1ee}
+.agenda-staff-column{position:relative;min-width:0;height:100%;border-right:1px solid #edf1ee}
+.agenda-staff-heading{position:absolute;top:-34px;left:0;right:0;height:30px;display:flex;align-items:center;gap:8px;padding:0 9px;border-bottom:2px solid #e5eee8;background:#fff;color:#294b3b}
+.agenda-staff-heading .staff-color-dot{width:10px;height:10px}
+.agenda-staff-heading strong{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.agenda-staff-column .agenda-events{position:relative;height:100%;margin:0}
+.agenda-staff-column .agenda-event{left:4px;right:4px}
+.agenda-timeline-scroll{padding-top:36px}
