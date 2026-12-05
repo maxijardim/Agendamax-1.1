@@ -90,7 +90,7 @@ export default function PanelPage() {
         <div className="sidebar-label">MENÚ PRINCIPAL</div>
         <a className="sidebar-link active" href="#inicio"><span>▦</span> Inicio</a>
         <a className="sidebar-link" href="#agenda"><span>▣</span> Agenda <em>Próximamente</em></a>
-        <a className="sidebar-link" href="#servicios"><span>✳</span> Servicios <em>Próximamente</em></a>
+        <Link className="sidebar-link" href="/panel/servicios"><span>✳</span> Mis servicios</Link>
         <a className="sidebar-link" href="#horarios"><span>◷</span> Horarios <em>Próximamente</em></a>
         <a className="sidebar-link" href="#clientes"><span>♙</span> Clientes <em>Próximamente</em></a>
         <a className="sidebar-link" href="#negocio"><span>⚙</span> Mi negocio</a>
@@ -127,7 +127,7 @@ export default function PanelPage() {
               <div className="dashboard-section-heading"><div><h2>Accesos rápidos</h2><p>Las herramientas principales de tu negocio.</p></div></div>
               <div className="quick-grid">
                 <a href="#agenda" className="quick-card"><span className="quick-icon">▣</span><strong>Ver agenda</strong><p>Consultá y organizá tus turnos.</p><span className="quick-arrow">→</span></a>
-                <a href="#servicios" className="quick-card"><span className="quick-icon">✳</span><strong>Configurar servicios</strong><p>Agregá servicios, duración y precios.</p><span className="quick-arrow">→</span></a>
+                <Link href="/panel/servicios" className="quick-card"><span className="quick-icon">✳</span><strong>Configurar servicios</strong><p>Agregá servicios, duración y precios.</p><span className="quick-arrow">→</span></Link>
                 <a href="#horarios" className="quick-card"><span className="quick-icon">◷</span><strong>Definir horarios</strong><p>Establecé tus días y horas de atención.</p><span className="quick-arrow">→</span></a>
               </div>
 
