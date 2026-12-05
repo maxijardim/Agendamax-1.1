@@ -45,7 +45,7 @@ export default function RegistroPage() {
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     if (!supabaseUrl || !supabaseKey) {
-      setMensaje("Falta configurar la conexión con Supabase en Netlify. Revisá las variables NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+      setMensaje("Falta configurar la conexión con Supabase en Vercel. Revisá las variables NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY.");
       setEnviando(false);
       return;
     }
@@ -80,7 +80,7 @@ export default function RegistroPage() {
     }
 
     if (!data.session) {
-      setMensaje("La cuenta fue creada. Supabase requiere confirmar el correo electrónico antes de iniciar sesión. Revisá tu bandeja de entrada. Los datos del negocio quedaron asociados al registro; el siguiente paso será completar la activación después de confirmar el correo.");
+      setMensaje("La cuenta fue creada. Confirmá tu correo desde el mensaje de Supabase. Después volvé a AgendaMax e ingresá desde «Ya tengo una cuenta» para completar el alta del negocio.");
       setEnviando(false);
       return;
     }
@@ -188,6 +188,9 @@ export default function RegistroPage() {
             </button>
           </form>
           {mensaje && <p className="register-message" role="status">{mensaje}</p>}
+          <p className="register-note">
+            ¿Ya creaste tu cuenta? <Link href="/ingresar">Ingresá aquí</Link>.
+          </p>
           <p className="register-note">
             <strong>Privacidad:</strong> cada negocio tendrá su propio espacio. Sus clientes,
             horarios y reservas estarán separados de los demás negocios.
