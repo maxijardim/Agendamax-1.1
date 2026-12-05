@@ -39,7 +39,7 @@ export default function Home() {
               Registrá tu negocio
             </a>
             <a href="#reservar" className="secondary-button">
-              Reservar un turno
+              Ya tengo el enlace de mi negocio
             </a>
           </div>
         </div>
@@ -85,14 +85,15 @@ export default function Home() {
       </section>
 
       <section className="join customer" id="reservar">
-        <h2>¿Necesitás un turno?</h2>
+        <h2>¿Querés reservar un turno?</h2>
         <p>
-          Muy pronto vas a poder encontrar negocios
-          y reservar tus horarios desde AgendaMax.
+          Entrá desde el enlace que te compartió el negocio.
+          Vas a ver directamente sus servicios, precios y horarios
+          para solicitar tu reserva.
         </p>
-        <a href="#reservar" className="secondary-button">
-          Buscar un negocio
-        </a>
+        <p>
+          Cada negocio tiene su propia página de reservas dentro de AgendaMax.
+        </p>
       </section>
 
       <footer>
