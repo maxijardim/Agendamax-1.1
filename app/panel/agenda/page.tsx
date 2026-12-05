@@ -236,7 +236,7 @@ export default function AgendaPage() {
   const timelineStartHour=7, timelineEndHour=22, pixelsPerMinute=1.15;
   const timelineHeight=(timelineEndHour-timelineStartHour)*60*pixelsPerMinute;
   const hourTicks=Array.from({length:timelineEndHour-timelineStartHour+1},(_,index)=>timelineStartHour+index);
-  const movePeriod=(direction:number)=>{const next=localDayStart(date);if(viewMode==="month")next.setMonth(next.getMonth()+direction);else next.setDate(next.getDate()+direction*7);setDate(todayLocalDateString(next));};
+  const movePeriod=(direction:number)=>{const next=localDayStart(date);if(viewMode==="month"){next.setDate(1);next.setMonth(next.getMonth()+direction);}else next.setDate(next.getDate()+direction*7);setDate(todayLocalDateString(next));};
 
   return (
     <main className="dashboard-page">
