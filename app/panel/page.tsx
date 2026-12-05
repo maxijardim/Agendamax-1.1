@@ -139,8 +139,8 @@ export default function PanelPage() {
                 <div className="setup-number">2</div><div className="setup-copy"><strong>Agregar tus servicios</strong><p>Definí qué ofrecés, cuánto dura y cuál es su precio.</p></div><span className="coming-soon">En desarrollo</span>
               </div>
               <Link href="/panel/horarios" className="setup-card setup-card-link" id="horarios">
-                <div className="setup-number">3</div><div className="setup-copy"><strong>Configurar horarios</strong><p>Indicá cuándo pueden reservar tus clientes.</p></div><span className="coming-soon">En desarrollo</span>
-              </div>
+                <div className="setup-number">3</div><div className="setup-copy"><strong>Configurar horarios</strong><p>Indicá cuándo pueden reservar tus clientes.</p></div><span className="setup-status">Configurar</span>
+              </Link>
               <div className="setup-card" id="agenda">
                 <div className="setup-number">4</div><div className="setup-copy"><strong>Comenzar a recibir reservas</strong><p>Tu agenda aparecerá acá cuando esté habilitada.</p></div><span className="coming-soon">En desarrollo</span>
               </div>
