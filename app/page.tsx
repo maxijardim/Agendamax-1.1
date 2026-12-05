@@ -1,3 +1,4 @@
+
 const rubros = [
   "Peluquerías y barberías",
   "Estética y belleza",
@@ -7,29 +8,62 @@ const rubros = [
   "Talleres mecánicos",
   "Fotografía",
   "Gimnasios y clases",
-  "Servicios técnicos"
+  "Servicios técnicos",
+  "Otros negocios",
 ];
 
 export default function Home() {
   return (
     <main>
-      <header>
+      <header className="header">
         <h2>🟢 AgendaMax</h2>
         <span>Tu tiempo, organizado.</span>
       </header>
 
       <section className="hero">
-        <h1>Tu negocio.<br />
-          <span>Tu tiempo, organizado.</span>
-        </h1>
-        <p>
-          Una plataforma para que tus clientes reserven online
-          y vos administres tus turnos desde un solo lugar.
-        </p>
-        <a href="#rubros">Conocer AgendaMax</a>
+        <div className="hero-content">
+          <p className="eyebrow">LA AGENDA DIGITAL PARA TU NEGOCIO</p>
+          <h1>
+            Tu negocio.
+            <br />
+            <span>Tu tiempo, organizado.</span>
+          </h1>
+          <p className="description">
+            Organizá tus turnos, administrá tus clientes
+            y permití que las personas reserven online
+            de manera fácil y rápida.
+          </p>
+
+          <div className="actions">
+            <a href="#registro" className="primary-button">
+              Registrá tu negocio
+            </a>
+            <a href="#reservar" className="secondary-button">
+              Reservar un turno
+            </a>
+          </div>
+        </div>
       </section>
 
-      <section id="rubros">
+      <section className="benefits">
+        <h2>Todo tu negocio en un solo lugar</h2>
+        <div className="benefit-grid">
+          <article>
+            <h3>📅 Agenda organizada</h3>
+            <p>Administrá tus horarios y reservas.</p>
+          </article>
+          <article>
+            <h3>👥 Tus clientes</h3>
+            <p>Tené toda la información organizada.</p>
+          </article>
+          <article>
+            <h3>💰 Control de ingresos</h3>
+            <p>Consultá tus movimientos y ganancias.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="categories">
         <h2>Un espacio para cada negocio</h2>
         <p>AgendaMax se adapta a diferentes actividades.</p>
         <div className="grid">
@@ -39,7 +73,31 @@ export default function Home() {
         </div>
       </section>
 
-      <footer>AgendaMax © 2026 · Tu tiempo, organizado.</footer>
+      <section className="join" id="registro">
+        <h2>¿Tenés un negocio?</h2>
+        <p>
+          Sumate a AgendaMax y comenzá a organizar
+          tus reservas desde un solo lugar.
+        </p>
+        <a href="#registro" className="primary-button">
+          Registrá tu negocio
+        </a>
+      </section>
+
+      <section className="join customer" id="reservar">
+        <h2>¿Necesitás un turno?</h2>
+        <p>
+          Muy pronto vas a poder encontrar negocios
+          y reservar tus horarios desde AgendaMax.
+        </p>
+        <a href="#reservar" className="secondary-button">
+          Buscar un negocio
+        </a>
+      </section>
+
+      <footer>
+        AgendaMax © 2026 · Tu tiempo, organizado.
+      </footer>
     </main>
   );
 }
