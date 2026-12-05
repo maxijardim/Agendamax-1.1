@@ -25,6 +25,21 @@ create table if not exists public.businesses (
   updated_at timestamptz not null default now()
 );
 
+-- Perfil separado con los únicos datos que pueden mostrarse en la página pública.
+create table if not exists public.business_public_profiles (
+  business_id uuid primary key references public.businesses(id) on delete cascade,
+  slug text not null unique,
+  display_name text not null,
+  category text not null,
+  description text,
+  logo_url text,
+  public_phone text,
+  public_email text,
+  currency_code text not null default 'UYU' check (currency_code in ('UYU','USD','EUR')),
+  is_published boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.business_members (
   business_id uuid not null references public.businesses(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -110,6 +125,7 @@ $$;
 
 alter table public.businesses enable row level security;
 alter table public.business_members enable row level security;
+alter table public.business_public_profiles enable row level security;
 alter table public.services enable row level security;
 alter table public.appointments enable row level security;
 
@@ -162,19 +178,25 @@ create policy "members delete own appointments"
 on public.appointments for delete to authenticated
 using (public.is_business_member(business_id) or public.is_agendamax_superadmin());
 
--- Información pública limitada: solo negocios publicados y servicios activos.
-drop policy if exists "public can view published businesses" on public.businesses;
-create policy "public can view published businesses"
-on public.businesses for select to anon, authenticated
+-- Información pública limitada: nunca exponemos la fila privada del negocio.
+drop policy if exists "public can view published profiles" on public.business_public_profiles;
+create policy "public can view published profiles"
+on public.business_public_profiles for select to anon, authenticated
 using (is_published = true);
+
+drop policy if exists "members manage public profile" on public.business_public_profiles;
+create policy "members manage public profile"
+on public.business_public_profiles for all to authenticated
+using (public.is_business_member(business_id) or public.is_agendamax_superadmin())
+with check (public.is_business_member(business_id) or public.is_agendamax_superadmin());
 
 drop policy if exists "public can view active services" on public.services;
 create policy "public can view active services"
 on public.services for select to anon, authenticated
 using (
   is_active = true and exists (
-    select 1 from public.businesses b
-    where b.id = business_id and b.is_published = true
+    select 1 from public.business_public_profiles p
+    where p.business_id = business_id and p.is_published = true
   )
 );
 
@@ -186,8 +208,8 @@ on public.appointments for insert to anon, authenticated
 with check (
   status = 'pending'
   and exists (
-    select 1 from public.businesses b
-    where b.id = business_id and b.is_published = true
+    select 1 from public.business_public_profiles p
+    where p.business_id = business_id and p.is_published = true
   )
   and exists (
     select 1 from public.services s
