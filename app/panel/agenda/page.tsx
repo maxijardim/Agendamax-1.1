@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
@@ -48,6 +48,7 @@ export default function AgendaPage() {
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [date, setDate] = useState(todayLocal);
   const [viewMode, setViewMode] = useState<"month" | "week">("month");
+  const weekViewRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -104,6 +105,18 @@ export default function AgendaPage() {
     }
     loadBusiness();
   }, [router]);
+
+  useEffect(() => {
+    if (viewMode !== "week") return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && weekViewRef.current && !weekViewRef.current.contains(target)) {
+        setViewMode("month");
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [viewMode]);
 
   useEffect(() => {
     if (!client || !businessId || !date) return;
@@ -295,9 +308,9 @@ export default function AgendaPage() {
           {loading ? <div className="dashboard-message">Cargando agenda…</div> : viewMode==="month" ? <div className="agenda-month-view">
             <div className="agenda-month-weekdays">{["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
             <div className="agenda-month-grid">{calendarDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <button type="button" key={dayValue} className={"agenda-month-cell"+(day.getMonth()!==selectedDate.getMonth()?" outside":"")+(dayValue===todayLocal()?" today":"")+(dayValue===date?" chosen":"")} onClick={()=>{setDate(dayValue);setViewMode("week");}}>
-              <strong>{day.getDate()}</strong><span className="agenda-month-count">{dayItems.length?dayItems.length+(dayItems.length===1?" turno":" turnos"):""}</span><div className="agenda-month-events">{dayItems.slice(0,2).map(item=><span key={item.id} style={{borderLeftColor:staffMembers.find(p=>p.id===item.staff_id)?.color||"#16845c"}}>{formatTime(item.starts_at)} {item.customer_name}</span>)}{dayItems.length>2&&<small>+{dayItems.length-2} más</small>}</div>
+              <strong>{day.getDate()}</strong><span className="agenda-month-count">{dayItems.length?dayItems.length+(dayItems.length===1?" turno":" turnos"):""}</span><div className="agenda-month-events">{dayItems.slice(0,3).map(item=>{const service=services.find(option=>option.id===item.service_id);const staff=staffMembers.find(person=>person.id===item.staff_id);return <span key={item.id} className={"month-event-"+item.status} style={{borderLeftColor:staff?.color||(item.status==="pending"?"#d58b20":"#16845c")}}><b>{formatTime(item.starts_at)} · {item.customer_name}</b><small>{service?.name||"Servicio"}{teamMode?" · "+(staff?.full_name||"Sin asignar"):""} · {statusLabels[item.status]}</small></span>;})}{dayItems.length>3&&<small>+{dayItems.length-3} más</small>}</div>
             </button>;})}</div><p className="agenda-month-hint">Seleccioná un día para abrir su semana.</p>
-          </div> : <div className="agenda-week-view-scroll"><div className="agenda-week-view" style={{minWidth:780}}>
+          </div> : <div className="agenda-week-view-scroll" ref={weekViewRef}><div className="agenda-week-view" style={{minWidth:780}}>
             <div className="agenda-week-header"><div className="agenda-week-time-spacer"></div>{weekDays.map(day=><button type="button" key={todayLocalDateString(day)} className={todayLocalDateString(day)===todayLocal()?"current":""} onClick={()=>setDate(todayLocalDateString(day))}><span>{day.toLocaleDateString("es-UY",{weekday:"short"}).replace(".","")}</span><strong>{day.getDate()}</strong></button>)}</div>
             <div className="agenda-week-body" style={{height:timelineHeight}}><div className="agenda-week-hours">{hourTicks.map(hour=><span key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}>{String(hour).padStart(2,"0")}:00</span>)}</div>
               <div className="agenda-week-columns">{weekDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <div className="agenda-week-column" key={dayValue}>
