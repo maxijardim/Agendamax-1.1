@@ -95,13 +95,23 @@ export default function StaffPage() {
     const values = { business_id: businessId, full_name: name.trim(), role_title: role.trim() || null, color };
     const result = editingId
       ? await client.from("staff_members").update(values).eq("id", editingId).eq("business_id", businessId)
-      : await client.from("staff_members").insert(values);
+      : await client.from("staff_members").insert(values).select("id").single();
     if (result.error) setError("No pudimos guardar el profesional: " + result.error.message);
     else {
-      const { data } = await client.from("staff_members").select("id,full_name,role_title,color,is_active").eq("business_id", businessId).order("display_order").order("full_name");
-      const list = (data || []) as Staff[]; setStaff(list);
-      if (!editingId && list.length) setSelectedStaff(list[list.length - 1].id);
-      resetForm(); setMessage(editingId ? "Profesional actualizado." : "Profesional agregado.");
+      const newStaffId = !editingId ? result.data?.id : editingId;
+      const { data, error: reloadError } = await client.from("staff_members").select("id,full_name,role_title,color,is_active").eq("business_id", businessId).order("display_order").order("full_name");
+      if (reloadError) setError("El profesional se guardó, pero no pudimos actualizar la lista: " + reloadError.message);
+      else {
+        const list = (data || []) as Staff[];
+        setStaff(list);
+        if (newStaffId && list.some(person => person.id === newStaffId)) {
+          setSelectedStaff(newStaffId);
+          setShowHours(false);
+          await loadStaffHours(newStaffId);
+        }
+        resetForm();
+        setMessage(editingId ? "Profesional actualizado." : "Profesional agregado.");
+      }
     }
     setSaving(false);
   }
