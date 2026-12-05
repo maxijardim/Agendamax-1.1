@@ -196,7 +196,7 @@ on public.services for select to anon, authenticated
 using (
   is_active = true and exists (
     select 1 from public.business_public_profiles p
-    where p.business_id = business_id and p.is_published = true
+    where p.business_id = services.business_id and p.is_published = true
   )
 );
 
@@ -209,11 +209,13 @@ with check (
   status = 'pending'
   and exists (
     select 1 from public.business_public_profiles p
-    where p.business_id = business_id and p.is_published = true
+    where p.business_id = appointments.business_id and p.is_published = true
   )
   and exists (
     select 1 from public.services s
-    where s.id = service_id and s.business_id = business_id and s.is_active = true
+    where s.id = appointments.service_id
+      and s.business_id = appointments.business_id
+      and s.is_active = true
   )
 );
 
