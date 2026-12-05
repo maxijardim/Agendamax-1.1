@@ -7,6 +7,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 type Staff = { id: string; full_name: string; role_title: string | null; color: string; is_active: boolean };
 type StaffDay = { day_of_week: number; day_name: string; is_closed: boolean; open_time: string; close_time: string };
+type StaffBreak = { id: string; day_of_week: number; start_time: string; end_time: string };
 const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const defaults = (): StaffDay[] => dayNames.map((day_name, day_of_week) => ({ day_of_week, day_name, is_closed: day_of_week === 0, open_time: "09:00", close_time: "18:00" }));
 
@@ -23,6 +24,8 @@ export default function StaffPage() {
   const [editingId, setEditingId] = useState("");
   const [selectedStaff, setSelectedStaff] = useState("");
   const [hours, setHours] = useState<StaffDay[]>(defaults);
+  const [breaks, setBreaks] = useState<StaffBreak[]>([]);
+  const [originalBreakIds, setOriginalBreakIds] = useState<string[]>([]);
   const [showHours, setShowHours] = useState(false);
   const [showStaffForm, setShowStaffForm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -51,8 +54,14 @@ export default function StaffPage() {
       setMode((settings.data?.team_mode || "solo") as "solo" | "team");
       const members = (people.data || []) as Staff[];
       setStaff(members);
-      if (members.length) { setSelectedStaff(members[0].id); await loadHours(supabase, business.id, members[0].id); }
+      if (members.length) { setSelectedStaff(members[0].id); await loadHours(supabase, business.id, members[0].id); await loadBreaks(supabase, business.id, members[0].id); }
       setLoading(false);
+    }
+    async function loadBreaks(supabase: SupabaseClient, business: string, staffId: string) {
+      const { data, error: breaksError } = await supabase.from("staff_working_breaks").select("id,day_of_week,start_time,end_time").eq("business_id", business).eq("staff_id", staffId).order("day_of_week").order("start_time");
+      if (breaksError) { setError("No pudimos cargar los descansos: " + breaksError.message); return; }
+      const rows = (data || []).map(item => ({ id: item.id, day_of_week: item.day_of_week, start_time: String(item.start_time).slice(0,5), end_time: String(item.end_time).slice(0,5) }));
+      setBreaks(rows); setOriginalBreakIds(rows.map(item => item.id));
     }
     async function loadHours(supabase: SupabaseClient, business: string, staffId: string) {
       const { data, error: hoursError } = await supabase.from("staff_working_hours").select("day_of_week,is_closed,open_time,close_time").eq("business_id", business).eq("staff_id", staffId);
@@ -70,6 +79,14 @@ export default function StaffPage() {
     setShowHours(true);
     if (!client || !businessId) return;
     await loadStaffHours(id);
+    await loadStaffBreaks(id);
+  }
+  async function loadStaffBreaks(id: string) {
+    if (!client || !businessId) return;
+    const { data, error: e } = await client.from("staff_working_breaks").select("id,day_of_week,start_time,end_time").eq("business_id", businessId).eq("staff_id", id).order("day_of_week").order("start_time");
+    if (e) { setError("No pudimos cargar los descansos: " + e.message); return; }
+    const rows = (data || []).map(item => ({ id: item.id, day_of_week: item.day_of_week, start_time: String(item.start_time).slice(0,5), end_time: String(item.end_time).slice(0,5) }));
+    setBreaks(rows); setOriginalBreakIds(rows.map(item => item.id));
   }
   async function loadStaffHours(id: string) {
     if (!client || !businessId) return;
@@ -125,6 +142,39 @@ export default function StaffPage() {
     if (e) setError("No pudimos guardar los horarios: " + e.message); else { setMessage("Horarios del profesional guardados."); setShowHours(false); }
     setSaving(false);
   }
+  function addBreak(dayOfWeek: number) {
+    const day = hours.find(item => item.day_of_week === dayOfWeek);
+    const start = day && !day.is_closed ? day.open_time : "12:00";
+    const end = day && !day.is_closed ? (day.close_time > "13:00" ? "13:00" : day.close_time) : "13:00";
+    setBreaks(list => [...list, { id: "", day_of_week: dayOfWeek, start_time: start, end_time: end }]);
+  }
+  async function saveBreaks() {
+    if (!client || !businessId || !selectedStaff) return;
+    for (const item of breaks) {
+      const day = hours.find(d => d.day_of_week === item.day_of_week);
+      if (!item.start_time || !item.end_time || item.end_time <= item.start_time) { setError("Revisá el descanso del " + (day?.day_name || "día") + ": la hora de fin debe ser posterior al inicio."); return; }
+      if (day?.is_closed || item.start_time < day!.open_time || item.end_time > day!.close_time) { setError("El descanso del " + day?.day_name + " debe estar dentro del horario de trabajo."); return; }
+    }
+    for (const day of hours) {
+      const dayBreaks = breaks.filter(item => item.day_of_week === day.day_of_week).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+      for (let i=1;i<dayBreaks.length;i++) if (dayBreaks[i].start_time < dayBreaks[i-1].end_time) { setError("Hay descansos superpuestos el " + day.day_name + "."); return; }
+    }
+    setSaving(true); setError(""); setMessage("");
+    const currentIds = breaks.filter(item => item.id).map(item => item.id);
+    const removedIds = originalBreakIds.filter(id => !currentIds.includes(id));
+    if (removedIds.length) {
+      const { error: deleteError } = await client.from("staff_working_breaks").delete().in("id", removedIds).eq("business_id", businessId).eq("staff_id", selectedStaff);
+      if (deleteError) { setError("No pudimos eliminar los descansos: " + deleteError.message); setSaving(false); return; }
+    }
+    const existing = breaks.filter(item => item.id).map(item => ({ id:item.id, business_id:businessId, staff_id:selectedStaff, day_of_week:item.day_of_week, start_time:item.start_time, end_time:item.end_time }));
+    const added = breaks.filter(item => !item.id).map(item => ({ business_id:businessId, staff_id:selectedStaff, day_of_week:item.day_of_week, start_time:item.start_time, end_time:item.end_time }));
+    let saveError = null;
+    if (existing.length) { const result = await client.from("staff_working_breaks").upsert(existing); saveError = result.error; }
+    if (!saveError && added.length) { const result = await client.from("staff_working_breaks").insert(added); saveError = result.error; }
+    if (saveError) setError("No pudimos guardar los descansos: " + saveError.message);
+    else { await loadStaffBreaks(selectedStaff); setMessage("Descansos del profesional guardados."); }
+    setSaving(false);
+  }
   async function toggleActive(person: Staff) {
     if (!client || !businessId) return;
     const { error: e } = await client.from("staff_members").update({ is_active: !person.is_active }).eq("id", person.id).eq("business_id", businessId);
@@ -167,7 +217,7 @@ export default function StaffPage() {
             </form>}
             <div className="dashboard-section-heading"><div><h2>Equipo de {businessName}</h2><p>Solo el dueño administra este equipo.</p></div></div>
             {staff.length === 0 ? <div className="service-empty"><strong>Todavía no agregaste profesionales</strong><p>Agregá la primera persona para configurar su agenda.</p></div> : <div className="service-list">{staff.map(person => <article className="service-item" key={person.id}><div className="service-item-main"><strong>{person.full_name}</strong><small>{person.role_title || "Profesional"} · {person.is_active ? "Activo" : "Inactivo"}</small></div><span className="staff-color-dot" style={{background:person.color}}/><div className="service-item-actions"><button type="button" onClick={() => { if (selectedStaff === person.id && showHours) setShowHours(false); else void chooseStaff(person.id); }}>{selectedStaff === person.id && showHours ? "Ocultar horarios" : "Editar horarios"}</button><button type="button" onClick={() => editStaff(person)}>Editar</button><button type="button" onClick={() => toggleActive(person)}>{person.is_active ? "Desactivar" : "Activar"}</button><button type="button" className="service-delete" onClick={() => removeStaff(person)}>Eliminar</button></div></article>)}</div>}
-            {selectedStaff && showHours && <section className="service-form staff-hours-card"><h2>Horarios de trabajo</h2><label>Profesional<select value={selectedStaff} onChange={e => chooseStaff(e.target.value)}>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}</select></label><p>Definí los días y el horario individual de atención.</p><div className="staff-hours-list">{hours.map(day => <div className="staff-hours-row" key={day.day_of_week}><strong>{day.day_name}</strong><label className="hours-closed"><input type="checkbox" checked={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,is_closed:e.target.checked} : d))}/> Cerrado</label><input aria-label={day.day_name + " desde"} type="time" value={day.open_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,open_time:e.target.value} : d))}/><input aria-label={day.day_name + " hasta"} type="time" value={day.close_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,close_time:e.target.value} : d))}/></div>)}</div><button type="button" className="register-submit hours-save" onClick={saveHours} disabled={saving}>{saving ? "Guardando…" : "Guardar horarios"}</button></section>}
+            {selectedStaff && showHours && <section className="service-form staff-hours-card"><h2>Horarios de trabajo</h2><label>Profesional<select value={selectedStaff} onChange={e => chooseStaff(e.target.value)}>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}</select></label><p>Definí los días y el horario individual de atención.</p><div className="staff-hours-list">{hours.map(day => <div className="staff-hours-day-block" key={day.day_of_week}><div className="staff-hours-row"><strong>{day.day_name}</strong><label className="hours-closed"><input type="checkbox" checked={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,is_closed:e.target.checked} : d))}/> Cerrado</label><input aria-label={day.day_name + " desde"} type="time" value={day.open_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,open_time:e.target.value} : d))}/><input aria-label={day.day_name + " hasta"} type="time" value={day.close_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,close_time:e.target.value} : d))}/></div><div className="staff-breaks-list"><div className="staff-breaks-heading"><strong>Descansos</strong><button type="button" disabled={day.is_closed} onClick={()=>addBreak(day.day_of_week)}>+ Agregar descanso</button></div>{breaks.filter(item=>item.day_of_week===day.day_of_week).map((item,index)=><div className="staff-break-row" key={item.id||day.day_of_week+"-"+index}><span>De</span><input aria-label={"Inicio descanso "+day.day_name} type="time" value={item.start_time} onChange={e=>setBreaks(list=>list.map((b,i)=>b===item?{...b,start_time:e.target.value}:b))}/><span>a</span><input aria-label={"Fin descanso "+day.day_name} type="time" value={item.end_time} onChange={e=>setBreaks(list=>list.map((b,i)=>b===item?{...b,end_time:e.target.value}:b))}/><button type="button" className="service-delete" onClick={()=>setBreaks(list=>list.filter(b=>b!==item))}>Quitar</button></div>)}{!breaks.some(item=>item.day_of_week===day.day_of_week)&&<small className="staff-no-breaks">Sin descansos configurados</small>}</div></div>)}</div><div className="service-form-actions"><button type="button" className="register-submit hours-save" onClick={saveHours} disabled={saving}>{saving ? "Guardando…" : "Guardar horarios"}</button><button type="button" className="register-submit hours-save" onClick={saveBreaks} disabled={saving}>{saving ? "Guardando…" : "Guardar descansos"}</button></div></section>}
           </>}
           {mode === "solo" && <div className="service-empty"><strong>Tu negocio está configurado para una sola persona.</strong><p>La agenda mostrará una única columna. Si incorporás empleados, cambiá a «Tengo un equipo» para agregarlos y definir sus horarios.</p></div>}
           {error && <p className="service-error hours-feedback">{error}</p>}{message && <p className="service-success hours-feedback">{message}</p>}
