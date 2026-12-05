@@ -531,7 +531,7 @@ footer {
 
 
 /* Formulario de profesionales plegable y selector de color circular */
-.staff-add-button{width:auto;justify-self:start;min-width:190px;padding:0 20px;margin:0 0 24px;cursor:pointer}
+.staff-add-button{width:auto;justify-self:start;min-width:190px;padding:0 20px;margin:16px 0 24px;cursor:pointer}
 .staff-color-field{align-items:start}
 .staff-color-picker{display:inline-flex;align-items:center}
 .service-form .staff-color-picker input[type="color"]{display:block!important;box-sizing:border-box!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;padding:3px!important;flex:0 0 42px!important;aspect-ratio:1/1;border:1px solid #d5e3da;border-radius:50%!important;background:#fff;cursor:pointer;overflow:hidden;appearance:none;-webkit-appearance:none}
