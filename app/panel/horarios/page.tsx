@@ -225,15 +225,16 @@ export default function HoursPage() {
       return;
     }
 
-    const breakRows = breaks.map(item => {
+    const breakRows = breaks.flatMap(item => {
       const parent = hourRows.find(row => row.day_of_week === item.day_of_week);
-      return parent ? {
+      if (!parent) return [];
+      return [{
         ...(item.id ? { id: item.id } : {}),
         business_hours_id: parent.id,
         start_time: item.start_time,
         end_time: item.end_time
-      } : null;
-    }).filter(Boolean);
+      }];
+    });
 
     const keptIds = new Set(breaks.map(item => item.id).filter(Boolean));
     const removedIds = savedBreaks.filter(item => item.id && !keptIds.has(item.id)).map(item => item.id as string);
