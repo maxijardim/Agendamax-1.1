@@ -47,6 +47,7 @@ export default function AgendaPage() {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [date, setDate] = useState(todayLocal);
+  const [viewMode, setViewMode] = useState<"month" | "week">("month");
   const [search, setSearch] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -108,28 +109,37 @@ export default function AgendaPage() {
     if (!client || !businessId || !date) return;
     async function loadAppointments() {
       setLoading(true);
-      const start = localDayStart(date);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
+      const selected = localDayStart(date);
+      const rangeStart = new Date(selected);
+      const rangeEnd = new Date(selected);
+      if (viewMode === "month") {
+        rangeStart.setDate(1);
+        rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+        rangeEnd.setTime(rangeStart.getTime()); rangeEnd.setDate(rangeEnd.getDate() + 42);
+      } else {
+        rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+        rangeEnd.setTime(rangeStart.getTime()); rangeEnd.setDate(rangeEnd.getDate() + 7);
+      }
       const { data, error: loadError } = await client!
         .from("appointments")
         .select("id,service_id,staff_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
         .eq("business_id", businessId)
-        .gte("starts_at", start.toISOString())
-        .lt("starts_at", end.toISOString())
+        .gte("starts_at", rangeStart.toISOString())
+        .lt("starts_at", rangeEnd.toISOString())
         .order("starts_at", { ascending: true });
       if (loadError) setError("No pudimos cargar la agenda: " + loadError.message);
       else setAppointments((data || []) as Appointment[]);
       setLoading(false);
     }
     loadAppointments();
-  }, [client, businessId, date]);
+  }, [client, businessId, date, viewMode]);
 
   async function refreshAppointments() {
     if (!client || !businessId) return;
-    const start = localDayStart(date);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    const selected = localDayStart(date);
+    const start = new Date(selected); const end = new Date(selected);
+    if (viewMode === "month") { start.setDate(1); start.setDate(start.getDate()-((start.getDay()+6)%7)); end.setTime(start.getTime()); end.setDate(end.getDate()+42); }
+    else { start.setDate(start.getDate()-((start.getDay()+6)%7)); end.setTime(start.getTime()); end.setDate(end.getDate()+7); }
     const { data, error: loadError } = await client.from("appointments")
       .select("id,service_id,staff_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
       .eq("business_id", businessId).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
@@ -217,21 +227,16 @@ export default function AgendaPage() {
   const pendingCount = appointments.filter(item => item.status === "pending").length;
   const confirmedCount = appointments.filter(item => item.status === "confirmed").length;
   const selectedDate = localDayStart(date);
-  const weekStart = new Date(selectedDate);
-  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
-  const weekDays = Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(weekStart);
-    day.setDate(day.getDate() + index);
-    return day;
-  });
-  const visibleAppointments = filteredAppointments.filter(item => item.status !== "rejected" && item.status !== "canceled");
-  const firstAppointmentHour = visibleAppointments.length ? Math.min(...visibleAppointments.map(item => new Date(item.starts_at).getHours())) : 8;
-  const lastAppointmentHour = visibleAppointments.length ? Math.max(...visibleAppointments.map(item => Math.ceil(new Date(item.ends_at).getHours() + new Date(item.ends_at).getMinutes() / 60))) : 19;
-  const timelineStartHour = Math.min(7, firstAppointmentHour);
-  const timelineEndHour = Math.max(21, lastAppointmentHour + 1);
-  const pixelsPerMinute = 1.35;
-  const timelineHeight = (timelineEndHour - timelineStartHour) * 60 * pixelsPerMinute;
-  const hourTicks = Array.from({ length: timelineEndHour - timelineStartHour + 1 }, (_, index) => timelineStartHour + index);
+  const weekStart = new Date(selectedDate); weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+  const weekDays = Array.from({length:7},(_,index)=>{const day=new Date(weekStart);day.setDate(day.getDate()+index);return day;});
+  const monthStart = new Date(selectedDate.getFullYear(),selectedDate.getMonth(),1);
+  const calendarStart = new Date(monthStart); calendarStart.setDate(calendarStart.getDate()-((calendarStart.getDay()+6)%7));
+  const calendarDays = Array.from({length:42},(_,index)=>{const day=new Date(calendarStart);day.setDate(day.getDate()+index);return day;});
+  const visibleAppointments = filteredAppointments.filter(item=>item.status!=="rejected"&&item.status!=="canceled");
+  const timelineStartHour=7, timelineEndHour=22, pixelsPerMinute=1.15;
+  const timelineHeight=(timelineEndHour-timelineStartHour)*60*pixelsPerMinute;
+  const hourTicks=Array.from({length:timelineEndHour-timelineStartHour+1},(_,index)=>timelineStartHour+index);
+  const movePeriod=(direction:number)=>{const next=localDayStart(date);if(viewMode==="month")next.setMonth(next.getMonth()+direction);else next.setDate(next.getDate()+direction*7);setDate(todayLocalDateString(next));};
 
   return (
     <main className="dashboard-page">
@@ -249,26 +254,17 @@ export default function AgendaPage() {
         <header className="dashboard-topbar"><div><span className="topbar-caption">ESPACIO DE TRABAJO</span><strong>{businessName || "Mi negocio"}</strong></div><div className="user-avatar">A</div></header>
         <div className="dashboard-content">
           <div className="welcome-row"><div><span className="welcome-kicker">ORGANIZACIÓN DE TURNOS</span><h1>Mi agenda</h1><p>Consultá, registrá y administrá las reservas de tu negocio.</p></div><Link className="services-back-link" href="/panel">Volver al panel</Link></div>
-          <div className="agenda-toolbar">
+          <div className="agenda-toolbar agenda-toolbar-calendar">
             <div className="agenda-date-controls">
-              <button type="button" onClick={() => { const d = localDayStart(date); d.setDate(d.getDate() - 1); setDate(todayLocalDateString(d)); }}>‹</button>
-              <input aria-label="Elegir fecha" type="date" value={date} onChange={e => setDate(e.target.value)} />
-              <button type="button" onClick={() => setDate(todayLocal())}>Hoy</button>
-              <button type="button" onClick={() => { const d = localDayStart(date); d.setDate(d.getDate() + 1); setDate(todayLocalDateString(d)); }}>›</button>
+              <button type="button" aria-label="Período anterior" onClick={()=>movePeriod(-1)}>‹</button>
+              <strong className="agenda-period-title">{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):"Semana del "+weekDays[0].toLocaleDateString("es-UY",{day:"numeric",month:"short"})+" al "+weekDays[6].toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"numeric"})}</strong>
+              <button type="button" aria-label="Período siguiente" onClick={()=>movePeriod(1)}>›</button>
+              <button type="button" onClick={()=>{setDate(todayLocal());setViewMode("month");}}>Hoy</button>
+              <input aria-label="Elegir fecha" type="date" value={date} onChange={e=>{setDate(e.target.value);setViewMode("week");}}/>
             </div>
-            <button type="button" className="agenda-add-button" onClick={() => { setShowForm(value => !value); setError(""); setMessage(""); }}>＋ Nuevo turno</button>
+            <div className="agenda-toolbar-actions"><div className="agenda-view-switch"><button type="button" className={viewMode==="month"?"selected":""} onClick={()=>setViewMode("month")}>Mes</button><button type="button" className={viewMode==="week"?"selected":""} onClick={()=>setViewMode("week")}>Semana</button></div><button type="button" className="agenda-add-button" onClick={()=>{setShowForm(v=>!v);setError("");setMessage("");}}>＋ Nuevo turno</button></div>
           </div>
-          <nav className="agenda-week-strip" aria-label="Elegir día de la semana">
-            {weekDays.map(day => {
-              const dayValue = todayLocalDateString(day);
-              const isSelected = dayValue === date;
-              return <button type="button" key={dayValue} className={isSelected ? "agenda-week-day selected" : "agenda-week-day"} onClick={() => setDate(dayValue)}>
-                <span>{day.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</span>
-                <strong>{day.getDate()}</strong>
-              </button>;
-            })}
-          </nav>
-          <div className="agenda-day-heading"><div><h2>{formatDateLong(date)}</h2><p>{appointments.length} turnos en total</p></div><input className="agenda-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar cliente o teléfono" /></div>
+          <div className="agenda-day-heading"><div><h2>{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):"Semana seleccionada"}</h2><p>{appointments.length} turnos en total</p></div><input className="agenda-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar cliente o teléfono"/></div>
           <div className="agenda-status-summary">
             <span className="agenda-status-key"><i className="key-confirmed" />Confirmados <strong>{confirmedCount}</strong></span>
             <span className="agenda-status-key"><i className="key-pending" />Pendientes de confirmación <strong>{pendingCount}</strong></span>
@@ -296,50 +292,22 @@ export default function AgendaPage() {
           </form>}
           {error && <p className="agenda-feedback agenda-error">{error}</p>}
           {message && <p className="agenda-feedback agenda-success">{message}</p>}
-          {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 && !(teamMode && staffMembers.length > 0) ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-timeline-scroll">
-            {(() => {
-              const unassigned = visibleAppointments.filter(item => !item.staff_id);
-              const columns = teamMode
-                ? [...staffMembers.filter(person => person.is_active || visibleAppointments.some(item => item.staff_id === person.id)).map(person => ({ id: person.id, name: person.full_name + (person.is_active ? "" : " · Inactivo"), color: person.color })), ...(unassigned.length ? [{ id: "__unassigned__", name: "Sin asignar", color: "#aab5ae" }] : [])]
-                : [{ id: "__general__", name: "Agenda general", color: "#16845c" }];
-              return <div className="agenda-timeline" style={{ height: timelineHeight, minWidth: 55 + columns.length * 205 }}>
-                <div className="agenda-hour-rail">{hourTicks.map(hour => <div className="agenda-hour-label" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }}>{String(hour).padStart(2, "0")}:00</div>)}</div>
-                <div className="agenda-staff-columns" style={{ gridTemplateColumns: "repeat(" + columns.length + ", minmax(190px, 1fr))" }}>
-                  {columns.map(column => {
-                    const columnAppointments = teamMode
-                      ? visibleAppointments.filter(item => column.id === "__unassigned__" ? !item.staff_id : item.staff_id === column.id)
-                      : visibleAppointments;
-                    const person = staffMembers.find(member => member.id === column.id);
-                    return <div className="agenda-staff-column" key={column.id}>
-                      <div className="agenda-staff-heading"><span className="staff-color-dot" style={{ background: column.color }} /><strong>{column.name}</strong></div>
-                      <div className="agenda-events">
-                        {hourTicks.map(hour => <div className="agenda-hour-line" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }} />)}
-                        {columnAppointments.map(item => {
-                          const service = services.find(option => option.id === item.service_id);
-                          const start = new Date(item.starts_at);
-                          const end = new Date(item.ends_at);
-                          const startMinutes = (start.getHours() - timelineStartHour) * 60 + start.getMinutes();
-                          const duration = Math.max(1, (end.getTime() - start.getTime()) / 60000);
-                          const top = startMinutes * pixelsPerMinute;
-                          const height = duration * pixelsPerMinute;
-                          return <article className={"agenda-event event-" + item.status} key={item.id} style={{ top, height, borderLeftColor: person?.color || undefined }} title={item.customer_name + " · " + (service?.name || "Servicio")}>
-                            <div className="agenda-event-time">{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</div>
-                            <strong>{item.customer_name}</strong>
-                            <span>{service?.name || "Servicio"}</span>
-                            <div className="agenda-event-bottom">
-                              <span className={"appointment-status status-" + item.status}>{statusLabels[item.status]}</span>
-                              <select aria-label={"Cambiar estado de " + item.customer_name} value={item.status} onChange={e => changeStatus(item, e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-                            </div>
-                          </article>;
-                        })}
-                      </div>
-                    </div>;
-                  })}
-                </div>
-              </div>;
-            })()}
-          </div>
-          }
+          {loading ? <div className="dashboard-message">Cargando agenda…</div> : viewMode==="month" ? <div className="agenda-month-view">
+            <div className="agenda-month-weekdays">{["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
+            <div className="agenda-month-grid">{calendarDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <button type="button" key={dayValue} className={"agenda-month-cell"+(day.getMonth()!==selectedDate.getMonth()?" outside":"")+(dayValue===todayLocal()?" today":"")+(dayValue===date?" chosen":"")} onClick={()=>{setDate(dayValue);setViewMode("week");}}>
+              <strong>{day.getDate()}</strong><span className="agenda-month-count">{dayItems.length?dayItems.length+(dayItems.length===1?" turno":" turnos"):""}</span><div className="agenda-month-events">{dayItems.slice(0,2).map(item=><span key={item.id} style={{borderLeftColor:staffMembers.find(p=>p.id===item.staff_id)?.color||"#16845c"}}>{formatTime(item.starts_at)} {item.customer_name}</span>)}{dayItems.length>2&&<small>+{dayItems.length-2} más</small>}</div>
+            </button>;})}</div><p className="agenda-month-hint">Seleccioná un día para abrir su semana.</p>
+          </div> : <div className="agenda-week-view-scroll"><div className="agenda-week-view" style={{minWidth:780}}>
+            <div className="agenda-week-header"><div className="agenda-week-time-spacer"></div>{weekDays.map(day=><button type="button" key={todayLocalDateString(day)} className={todayLocalDateString(day)===todayLocal()?"current":""} onClick={()=>setDate(todayLocalDateString(day))}><span>{day.toLocaleDateString("es-UY",{weekday:"short"}).replace(".","")}</span><strong>{day.getDate()}</strong></button>)}</div>
+            <div className="agenda-week-body" style={{height:timelineHeight}}><div className="agenda-week-hours">{hourTicks.map(hour=><span key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}>{String(hour).padStart(2,"0")}:00</span>)}</div>
+              <div className="agenda-week-columns">{weekDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <div className="agenda-week-column" key={dayValue}>
+                {hourTicks.map(hour=><i key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}/>)}
+                {dayItems.map(item=>{const service=services.find(s=>s.id===item.service_id);const staff=staffMembers.find(p=>p.id===item.staff_id);const start=new Date(item.starts_at),end=new Date(item.ends_at);const top=((start.getHours()-timelineStartHour)*60+start.getMinutes())*pixelsPerMinute;const height=Math.max(24,(end.getTime()-start.getTime())/60000*pixelsPerMinute);return <article key={item.id} className={"agenda-week-event event-"+item.status} style={{top,height,borderLeftColor:staff?.color||(item.status==="pending"?"#d58b20":"#16845c")}} title={item.customer_name+" · "+(service?.name||"Servicio")}>
+                  <strong>{item.customer_name}</strong><span>{formatTime(item.starts_at)}–{formatTime(item.ends_at)} · {service?.name||"Servicio"}</span>{teamMode&&<small>{staff?.full_name||"Sin asignar"}</small>}
+                  <select aria-label={"Cambiar estado de "+item.customer_name} value={item.status} onChange={e=>changeStatus(item,e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+                </article>;})}</div>;})}</div>
+            </div>
+          </div></div>}
           <div className="dashboard-footer">AgendaMax · Tu tiempo, organizado.</div>
         </div>
       </section>
