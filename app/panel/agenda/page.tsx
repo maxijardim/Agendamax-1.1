@@ -7,9 +7,11 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 type Service = { id: string; name: string; duration_minutes: number; price: number; is_active: boolean };
 type AppointmentStatus = "pending" | "confirmed" | "rejected" | "canceled" | "completed";
+type StaffMember = { id: string; full_name: string; role_title: string | null; color: string; is_active: boolean };
 type Appointment = {
   id: string;
   service_id: string;
+  staff_id: string | null;
   customer_name: string;
   customer_email: string | null;
   customer_phone: string;
@@ -41,6 +43,9 @@ export default function AgendaPage() {
   const [businessName, setBusinessName] = useState("");
   const [services, setServices] = useState<Service[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [teamMode, setTeamMode] = useState<"solo" | "team">("solo");
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [date, setDate] = useState(todayLocal);
   const [search, setSearch] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -78,12 +83,22 @@ export default function AgendaPage() {
       }
       setBusinessId(business.id);
       setBusinessName(business.name);
-      const { data: serviceRows, error: serviceError } = await supabase
-        .from("services").select("id,name,duration_minutes,price,is_active")
-        .eq("business_id", business.id).eq("is_active", true).order("name");
-      if (serviceError) setError("No pudimos cargar los servicios: " + serviceError.message);
-      setServices((serviceRows || []) as Service[]);
-      if (serviceRows?.length) setServiceId(serviceRows[0].id);
+      const [serviceResult, settingsResult, staffResult] = await Promise.all([
+        supabase.from("services").select("id,name,duration_minutes,price,is_active")
+          .eq("business_id", business.id).eq("is_active", true).order("name"),
+        supabase.from("business_staff_settings").select("team_mode").eq("business_id", business.id).maybeSingle(),
+        supabase.from("staff_members").select("id,full_name,role_title,color,is_active")
+          .eq("business_id", business.id).eq("is_active", true).order("display_order").order("full_name")
+      ]);
+      if (serviceResult.error) setError("No pudimos cargar los servicios: " + serviceResult.error.message);
+      if (settingsResult.error) setError("No pudimos cargar la modalidad del negocio: " + settingsResult.error.message);
+      if (staffResult.error) setError("No pudimos cargar los profesionales: " + staffResult.error.message);
+      setServices((serviceResult.data || []) as Service[]);
+      if (serviceResult.data?.length) setServiceId(serviceResult.data[0].id);
+      setTeamMode((settingsResult.data?.team_mode || "solo") as "solo" | "team");
+      const members = (staffResult.data || []) as StaffMember[];
+      setStaffMembers(members);
+      if (members.length) setSelectedStaffId(members[0].id);
       setLoading(false);
     }
     loadBusiness();
@@ -98,7 +113,7 @@ export default function AgendaPage() {
       end.setDate(end.getDate() + 1);
       const { data, error: loadError } = await client!
         .from("appointments")
-        .select("id,service_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
+        .select("id,service_id,staff_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
         .eq("business_id", businessId)
         .gte("starts_at", start.toISOString())
         .lt("starts_at", end.toISOString())
@@ -116,7 +131,7 @@ export default function AgendaPage() {
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     const { data, error: loadError } = await client.from("appointments")
-      .select("id,service_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
+      .select("id,service_id,staff_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
       .eq("business_id", businessId).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
       .order("starts_at", { ascending: true });
     if (loadError) setError("No pudimos actualizar la agenda: " + loadError.message);
@@ -137,8 +152,14 @@ export default function AgendaPage() {
       return;
     }
     const end = new Date(start.getTime() + selectedService.duration_minutes * 60000);
+    if (teamMode === "team" && !selectedStaffId) {
+      setError("Primero agregá y activá un profesional en Personal y profesionales.");
+      return;
+    }
+    const assignedStaffId = teamMode === "team" ? selectedStaffId : null;
     const hasConflict = appointments.some(item => {
       if (item.status !== "pending" && item.status !== "confirmed") return false;
+      if (teamMode === "team" && item.staff_id !== assignedStaffId) return false;
       const existingStart = new Date(item.starts_at).getTime();
       const existingEnd = new Date(item.ends_at).getTime();
       return start.getTime() < existingEnd && end.getTime() > existingStart;
@@ -153,6 +174,7 @@ export default function AgendaPage() {
     const { error: insertError } = await client.from("appointments").insert({
       business_id: businessId,
       service_id: selectedService.id,
+      staff_id: assignedStaffId,
       customer_name: customerName.trim(),
       customer_phone: customerPhone.trim(),
       customer_email: customerEmail.trim() || null,
@@ -254,12 +276,16 @@ export default function AgendaPage() {
           </div>
           {showForm && <form className="agenda-form" onSubmit={createAppointment}>
             <h2>Registrar un turno</h2>
-            {services.length === 0 ? <p className="agenda-hint">Primero tenés que crear y activar al menos un servicio en <Link href="/panel/servicios">Mis servicios</Link>.</p> : <>
+            {services.length === 0 ? <p className="agenda-hint">Primero tenés que crear y activar al menos un servicio en <Link href="/panel/servicios">Mis servicios</Link>.</p> : teamMode === "team" && staffMembers.length === 0 ? <p className="agenda-hint">Todavía no hay profesionales activos. Agregalos en <Link href="/panel/personal">Personal y profesionales</Link>.</p> : <>
               <div className="agenda-form-grid">
                 <label>Nombre del cliente<input value={customerName} onChange={e => setCustomerName(e.target.value)} required maxLength={120} placeholder="Nombre y apellido"/></label>
                 <label>Teléfono<input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} required maxLength={40} placeholder="Celular de contacto"/></label>
                 <label>Correo (opcional)<input type="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} placeholder="cliente@correo.com"/></label>
                 <label>Servicio<select value={serviceId} onChange={e => setServiceId(e.target.value)} required>{services.map(item => <option key={item.id} value={item.id}>{item.name} · {item.duration_minutes} min · {Number(item.price).toLocaleString("es-UY")}</option>)}</select></label>
+                {teamMode === "team" && <label>Profesional<select value={selectedStaffId} onChange={e => setSelectedStaffId(e.target.value)} required>
+                  <option value="">Seleccioná un profesional</option>
+                  {staffMembers.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}
+                </select></label>}
                 <label>Fecha<input type="date" value={date} onChange={e => setDate(e.target.value)} required/></label>
                 <label>Hora de inicio<input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} required/></label>
               </div>
@@ -271,30 +297,47 @@ export default function AgendaPage() {
           {error && <p className="agenda-feedback agenda-error">{error}</p>}
           {message && <p className="agenda-feedback agenda-success">{message}</p>}
           {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-timeline-scroll">
-            <div className="agenda-timeline" style={{ height: timelineHeight }}>
-              <div className="agenda-hour-rail">{hourTicks.map(hour => <div className="agenda-hour-label" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }}>{String(hour).padStart(2, "0")}:00</div>)}</div>
-              <div className="agenda-events">
-                {hourTicks.map(hour => <div className="agenda-hour-line" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }} />)}
-                {visibleAppointments.map(item => {
-                  const service = services.find(option => option.id === item.service_id);
-                  const start = new Date(item.starts_at);
-                  const end = new Date(item.ends_at);
-                  const startMinutes = (start.getHours() - timelineStartHour) * 60 + start.getMinutes();
-                  const duration = Math.max(1, (end.getTime() - start.getTime()) / 60000);
-                  const top = startMinutes * pixelsPerMinute;
-                  const height = duration * pixelsPerMinute;
-                  return <article className={"agenda-event event-" + item.status} key={item.id} style={{ top, height }} title={item.customer_name + " · " + (service?.name || "Servicio")}>
-                    <div className="agenda-event-time">{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</div>
-                    <strong>{item.customer_name}</strong>
-                    <span>{service?.name || "Servicio"}</span>
-                    <div className="agenda-event-bottom">
-                      <span className={"appointment-status status-" + item.status}>{statusLabels[item.status]}</span>
-                      <select aria-label={"Cambiar estado de " + item.customer_name} value={item.status} onChange={e => changeStatus(item, e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-                    </div>
-                  </article>;
-                })}
-              </div>
-            </div>
+            {(() => {
+              const unassigned = visibleAppointments.filter(item => !item.staff_id);
+              const columns = teamMode
+                ? [...staffMembers.map(person => ({ id: person.id, name: person.full_name, color: person.color })), ...(unassigned.length ? [{ id: "__unassigned__", name: "Sin asignar", color: "#aab5ae" }] : [])]
+                : [{ id: "__general__", name: "Agenda general", color: "#16845c" }];
+              return <div className="agenda-timeline" style={{ height: timelineHeight, minWidth: 55 + columns.length * 205 }}>
+                <div className="agenda-hour-rail">{hourTicks.map(hour => <div className="agenda-hour-label" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }}>{String(hour).padStart(2, "0")}:00</div>)}</div>
+                <div className="agenda-staff-columns" style={{ gridTemplateColumns: "repeat(" + columns.length + ", minmax(190px, 1fr))" }}>
+                  {columns.map(column => {
+                    const columnAppointments = teamMode
+                      ? visibleAppointments.filter(item => column.id === "__unassigned__" ? !item.staff_id : item.staff_id === column.id)
+                      : visibleAppointments;
+                    const person = staffMembers.find(member => member.id === column.id);
+                    return <div className="agenda-staff-column" key={column.id}>
+                      <div className="agenda-staff-heading"><span className="staff-color-dot" style={{ background: column.color }} /><strong>{column.name}</strong></div>
+                      <div className="agenda-events">
+                        {hourTicks.map(hour => <div className="agenda-hour-line" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }} />)}
+                        {columnAppointments.map(item => {
+                          const service = services.find(option => option.id === item.service_id);
+                          const start = new Date(item.starts_at);
+                          const end = new Date(item.ends_at);
+                          const startMinutes = (start.getHours() - timelineStartHour) * 60 + start.getMinutes();
+                          const duration = Math.max(1, (end.getTime() - start.getTime()) / 60000);
+                          const top = startMinutes * pixelsPerMinute;
+                          const height = duration * pixelsPerMinute;
+                          return <article className={"agenda-event event-" + item.status} key={item.id} style={{ top, height, borderLeftColor: person?.color || undefined }} title={item.customer_name + " · " + (service?.name || "Servicio")}>
+                            <div className="agenda-event-time">{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</div>
+                            <strong>{item.customer_name}</strong>
+                            <span>{service?.name || "Servicio"}</span>
+                            <div className="agenda-event-bottom">
+                              <span className={"appointment-status status-" + item.status}>{statusLabels[item.status]}</span>
+                              <select aria-label={"Cambiar estado de " + item.customer_name} value={item.status} onChange={e => changeStatus(item, e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                            </div>
+                          </article>;
+                        })}
+                      </div>
+                    </div>;
+                  })}
+                </div>
+              </div>;
+            })()}
           </div>
           }
           <div className="dashboard-footer">AgendaMax · Tu tiempo, organizado.</div>
