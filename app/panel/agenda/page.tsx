@@ -296,7 +296,7 @@ export default function AgendaPage() {
           </form>}
           {error && <p className="agenda-feedback agenda-error">{error}</p>}
           {message && <p className="agenda-feedback agenda-success">{message}</p>}
-          {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-timeline-scroll">
+          {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 && !(teamMode && staffMembers.length > 0) ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-timeline-scroll">
             {(() => {
               const unassigned = visibleAppointments.filter(item => !item.staff_id);
               const columns = teamMode
