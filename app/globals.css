@@ -410,3 +410,16 @@ footer {
 .hours-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .hours-actions .register-submit{margin-top:0}
 @media(max-width:700px){.hours-row-expanded{grid-template-columns:1fr 1fr}.hours-break-item{flex-wrap:wrap}.hours-break-item .hours-time{min-width:110px}.hours-break-item .hours-remove-break{align-self:flex-end}}
+
+
+/* Excepciones de calendario por negocio */
+.exception-form{margin-bottom:22px}
+.exception-check{display:flex!important;align-items:center;gap:10px!important;padding:12px;border-radius:9px;background:#f3f8f4}
+.exception-check input{width:17px!important;height:17px;accent-color:#16845c}
+.exception-list{display:grid;gap:10px}
+.exception-item{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px;border:1px solid #e4ece7;border-radius:11px;background:#fff}
+.exception-item-main{min-width:0;flex:1}
+.exception-item-main strong{font-size:13px}
+.exception-item-main p{margin:5px 0;color:#819087;font-size:11px}
+.exception-item-main small{color:#16845c;font-size:11px;font-weight:700}
+@media(max-width:700px){.exception-item{align-items:flex-start;flex-direction:column}.exception-item .service-item-actions{width:100%}}
