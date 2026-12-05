@@ -192,7 +192,7 @@ with check (public.is_business_member(business_id) or public.is_agendamax_supera
 
 drop policy if exists "public can view active services" on public.services;
 create policy "public can view active services"
-on public.services for select to anon, authenticated
+on public.services for select to anon
 using (
   is_active = true and exists (
     select 1 from public.business_public_profiles p
