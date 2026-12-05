@@ -22,7 +22,7 @@ export default function RegistroPage() {
   function enviarFormulario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMensaje(
-      "¡Perfecto! El formulario está preparado. El registro de cuentas se activará cuando conectemos la base de datos segura de AgendaMax. Todavía no se creó una cuenta."
+      "La selección del plan y la autorización quedaron preparadas en esta demostración. Todavía no se creó una cuenta ni se asoció un medio de pago. El próximo paso será conectar el registro seguro y Mercado Pago."
     );
   }
 
@@ -61,10 +61,29 @@ export default function RegistroPage() {
               <input name="telefono" type="tel" placeholder="099 123 456" required />
             </label>
             <label>
-              Contraseña
-              <input name="password" type="password" minLength={8} placeholder="Mínimo 8 caracteres" required />
+              Elegí tu plan
+              <select name="plan" defaultValue="mensual" required>
+                <option value="mensual">Mensual — 640 UYU por mes</option>
+                <option value="anual">Anual — precio a confirmar</option>
+              </select>
             </label>
-            <button className="register-submit" type="submit">Crear mi espacio</button>
+            <div className="register-note">
+              <strong>Prueba gratuita de 10 días.</strong> Al registrarte comenzará
+              tu prueba. Si cancelás antes de que termine, no se realizará ningún
+              cobro. Si continuás, se cobrará el plan elegido y luego se renovará
+              según su periodicidad.
+            </div>
+            <div className="register-note">
+              <strong>Medio de pago:</strong> utilizaremos Mercado Pago para asociar
+              tu medio de pago de forma segura. No ingreses datos de tarjeta en este
+              formulario; la asociación se realizará en Mercado Pago cuando la
+              integración esté habilitada.
+            </div>
+            <label className="payment-consent">
+              <input name="autorizacion" type="checkbox" required />
+              <span>Autorizo el cobro del plan seleccionado al finalizar los 10 días de prueba si no cancelo antes, y sus renovaciones posteriores.</span>
+            </label>
+            <button className="register-submit" type="submit">Continuar con el registro</button>
           </form>
           {mensaje && <p className="register-message" role="status">{mensaje}</p>}
           <p className="register-note">
