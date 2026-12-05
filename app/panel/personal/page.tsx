@@ -24,6 +24,7 @@ export default function StaffPage() {
   const [selectedStaff, setSelectedStaff] = useState("");
   const [hours, setHours] = useState<StaffDay[]>(defaults);
   const [showHours, setShowHours] = useState(false);
+  const [showStaffForm, setShowStaffForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -87,7 +88,7 @@ export default function StaffPage() {
     else { setMode(next); setMessage("Modalidad de trabajo guardada."); }
     setSaving(false);
   }
-  function resetForm() { setName(""); setRole(""); setColor("#16845c"); setEditingId(""); }
+  function resetForm() { setName(""); setRole(""); setColor("#16845c"); setEditingId(""); setShowStaffForm(false); }
   async function saveStaff(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!client || !businessId || !name.trim()) return;
@@ -135,7 +136,7 @@ export default function StaffPage() {
     if (e) setError("No se pudo eliminar: " + e.message);
     else { const list = staff.filter(p => p.id !== person.id); setStaff(list); if (selectedStaff === person.id) { setSelectedStaff(list[0]?.id || ""); setHours(defaults()); if (list[0]) await loadStaffHours(list[0].id); } setMessage("Profesional eliminado."); }
   }
-  async function editStaff(person: Staff) { setEditingId(person.id); setName(person.full_name); setRole(person.role_title || ""); setColor(person.color); }
+  async function editStaff(person: Staff) { setEditingId(person.id); setName(person.full_name); setRole(person.role_title || ""); setColor(person.color); setShowStaffForm(true); }
   async function logout() { if (client) await client.auth.signOut(); router.replace("/ingresar"); }
 
   return <main className="dashboard-page">
@@ -157,12 +158,13 @@ export default function StaffPage() {
             <button type="button" className={mode === "team" ? "staff-mode-option selected" : "staff-mode-option"} onClick={() => saveMode("team")} disabled={saving}><strong>Tengo un equipo</strong><span>Agrego profesionales y asigno sus horarios.</span></button>
           </div></section>
           {mode === "team" && <>
-            <form className="service-form" onSubmit={saveStaff}><h2>{editingId ? "Editar profesional" : "Agregar profesional"}</h2>
+            {!showStaffForm && <button type="button" className="register-submit staff-add-button" onClick={() => { setEditingId(""); setShowStaffForm(true); }}>+ Agregar profesional</button>}
+            {showStaffForm && <form className="service-form" onSubmit={saveStaff}><h2>{editingId ? "Editar profesional" : "Agregar profesional"}</h2>
               <label>Nombre y apellido<input value={name} onChange={e => setName(e.target.value)} placeholder="Ej.: María González" required maxLength={100}/></label>
               <label>Especialidad o función (opcional)<input value={role} onChange={e => setRole(e.target.value)} placeholder="Ej.: Peluquera"/></label>
-              <label>Color en la agenda<input type="color" value={color} onChange={e => setColor(e.target.value)} /></label>
-              <div className="service-form-actions"><button className="register-submit" disabled={saving}>{saving ? "Guardando…" : editingId ? "Guardar cambios" : "Agregar profesional"}</button>{editingId && <button type="button" className="service-cancel" onClick={resetForm}>Cancelar</button>}</div>
-            </form>
+              <label className="staff-color-field">Color en la agenda<span className="staff-color-picker"><input type="color" aria-label="Elegir color del profesional" value={color} onChange={e => setColor(e.target.value)} /></span></label>
+              <div className="service-form-actions"><button className="register-submit" disabled={saving}>{saving ? "Guardando…" : editingId ? "Guardar cambios" : "Agregar profesional"}</button><button type="button" className="service-cancel" onClick={resetForm}>Cancelar</button></div>
+            </form>}
             <div className="dashboard-section-heading"><div><h2>Equipo de {businessName}</h2><p>Solo el dueño administra este equipo.</p></div></div>
             {staff.length === 0 ? <div className="service-empty"><strong>Todavía no agregaste profesionales</strong><p>Agregá la primera persona para configurar su agenda.</p></div> : <div className="service-list">{staff.map(person => <article className="service-item" key={person.id}><div className="service-item-main"><strong>{person.full_name}</strong><small>{person.role_title || "Profesional"} · {person.is_active ? "Activo" : "Inactivo"}</small></div><span className="staff-color-dot" style={{background:person.color}}/><div className="service-item-actions"><button type="button" onClick={() => { if (selectedStaff === person.id && showHours) setShowHours(false); else void chooseStaff(person.id); }}>{selectedStaff === person.id && showHours ? "Ocultar horarios" : "Editar horarios"}</button><button type="button" onClick={() => editStaff(person)}>Editar</button><button type="button" onClick={() => toggleActive(person)}>{person.is_active ? "Desactivar" : "Activar"}</button><button type="button" className="service-delete" onClick={() => removeStaff(person)}>Eliminar</button></div></article>)}</div>}
             {selectedStaff && showHours && <section className="service-form staff-hours-card"><h2>Horarios de trabajo</h2><label>Profesional<select value={selectedStaff} onChange={e => chooseStaff(e.target.value)}>{staff.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}</select></label><p>Definí los días y el horario individual de atención.</p><div className="staff-hours-list">{hours.map(day => <div className="staff-hours-row" key={day.day_of_week}><strong>{day.day_name}</strong><label className="hours-closed"><input type="checkbox" checked={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,is_closed:e.target.checked} : d))}/> Cerrado</label><input aria-label={day.day_name + " desde"} type="time" value={day.open_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,open_time:e.target.value} : d))}/><input aria-label={day.day_name + " hasta"} type="time" value={day.close_time} disabled={day.is_closed} onChange={e => setHours(list => list.map(d => d.day_of_week === day.day_of_week ? {...d,close_time:e.target.value} : d))}/></div>)}</div><button type="button" className="register-submit hours-save" onClick={saveHours} disabled={saving}>{saving ? "Guardando…" : "Guardar horarios"}</button></section>}
