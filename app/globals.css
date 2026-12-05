@@ -423,3 +423,48 @@ footer {
 .exception-item-main p{margin:5px 0;color:#819087;font-size:11px}
 .exception-item-main small{color:#16845c;font-size:11px;font-weight:700}
 @media(max-width:700px){.exception-item{align-items:flex-start;flex-direction:column}.exception-item .service-item-actions{width:100%}}
+
+
+/* Agenda interna de turnos */
+.agenda-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 22px}
+.agenda-date-controls{display:flex;align-items:center;gap:7px}
+.agenda-date-controls button,.agenda-date-controls input{min-height:39px;padding:8px 12px;border:1px solid #dce8e0;border-radius:8px;background:#fff;color:#526b5e;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.agenda-date-controls input{font-weight:500;cursor:text}
+.agenda-add-button{min-height:40px;padding:0 17px;border:0;border-radius:9px;background:#16845c;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.agenda-day-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px}
+.agenda-day-heading h2{margin:0 0 5px;font-size:16px;text-transform:capitalize}
+.agenda-day-heading p{margin:0;color:#819087;font-size:11px}
+.agenda-search{width:min(270px,100%);min-height:39px;padding:9px 12px;border:1px solid #d5e3da;border-radius:8px;background:#fff;color:#173b2d;font:inherit;font-size:12px}
+.agenda-form{display:grid;gap:14px;margin:0 0 20px;padding:22px;border:1px solid #dcebe1;border-radius:13px;background:#fff}
+.agenda-form h2{margin:0;font-size:17px}
+.agenda-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.agenda-form label,.agenda-note-label{display:grid;gap:7px;color:#526b5e;font-size:12px;font-weight:700}
+.agenda-form input,.agenda-form select,.agenda-form textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #d5e3da;border-radius:8px;background:#fff;color:#173b2d;font:inherit;font-size:12px}
+.agenda-form input:focus,.agenda-form select:focus,.agenda-form textarea:focus,.agenda-search:focus{outline:2px solid #16845c;outline-offset:1px}
+.agenda-form textarea{resize:vertical}
+.agenda-hint{margin:0;color:#819087;font-size:11px;line-height:1.6}
+.agenda-hint a{color:#16845c;font-weight:700}
+.agenda-feedback{margin:10px 0;padding:11px 13px;border-radius:8px;font-size:12px}
+.agenda-error{background:#fff0ef;color:#b42318}
+.agenda-success{background:#eaf5ee;color:#16845c}
+.agenda-empty{padding:34px 20px;border:1px dashed #cbded1;border-radius:12px;background:#fff;text-align:center}
+.agenda-empty strong{font-size:13px}
+.agenda-empty p{margin:7px 0 0;color:#819087;font-size:11px}
+.agenda-list{display:grid;gap:9px}
+.agenda-item{display:flex;align-items:center;gap:16px;padding:15px 17px;border:1px solid #e4ece7;border-radius:11px;background:#fff}
+.agenda-time{width:64px;flex:none;display:grid;gap:4px}
+.agenda-time strong{font-size:14px;color:#16845c}
+.agenda-time span{font-size:10px;color:#91a197}
+.agenda-item-main{min-width:0;flex:1;display:grid;gap:4px}
+.agenda-item-main strong{font-size:13px}
+.agenda-item-main>span{color:#526b5e;font-size:11px}
+.agenda-item-main small{color:#91a197;font-size:10px}
+.agenda-item-main p{margin:3px 0 0;color:#819087;font-size:11px}
+.agenda-item-actions{display:grid;justify-items:end;gap:7px}
+.appointment-status{padding:5px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.status-pending{background:#fff4e5;color:#ad6b18}
+.status-confirmed{background:#eaf5ee;color:#16845c}
+.status-rejected,.status-canceled{background:#f3eeee;color:#a34d4d}
+.status-completed{background:#eaf2fc;color:#477bb5}
+.agenda-item-actions select{max-width:145px;min-height:33px;padding:6px 8px;border:1px solid #dce8e0;border-radius:7px;background:#fff;color:#526b5e;font-size:10px}
+@media(max-width:700px){.agenda-toolbar,.agenda-day-heading{align-items:stretch;flex-direction:column}.agenda-date-controls{justify-content:space-between}.agenda-date-controls input{min-width:0;flex:1}.agenda-search{width:100%}.agenda-form-grid{grid-template-columns:1fr}.agenda-item{align-items:flex-start;flex-wrap:wrap;gap:10px}.agenda-time{width:54px}.agenda-item-main{flex-basis:calc(100% - 70px)}.agenda-item-actions{width:100%;display:flex;align-items:center;justify-content:space-between}.agenda-item-actions select{max-width:180px}}
