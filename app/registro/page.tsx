@@ -18,6 +18,12 @@ const rubros = [
 
 export default function RegistroPage() {
   const [mensaje, setMensaje] = useState("");
+  const [moneda, setMoneda] = useState("UYU");
+
+  const precioMensual =
+    moneda === "UYU" ? "640 UYU por mes" :
+    moneda === "USD" ? "Precio en USD a configurar" :
+    "Precio en EUR a configurar";
 
   function enviarFormulario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,12 +67,38 @@ export default function RegistroPage() {
               <input name="telefono" type="tel" placeholder="099 123 456" required />
             </label>
             <label>
-              Elegí tu plan
-              <select name="plan" defaultValue="mensual" required>
-                <option value="mensual">Mensual — 640 UYU por mes</option>
-                <option value="anual">Anual — precio a confirmar</option>
+              País del negocio
+              <select
+                name="pais"
+                defaultValue="UY"
+                onChange={(event) => {
+                  const pais = event.target.value;
+                  setMoneda(pais === "UY" ? "UYU" : pais === "EU" ? "EUR" : "USD");
+                }}
+                required
+              >
+                <option value="UY">Uruguay</option>
+                <option value="US">Estados Unidos</option>
+                <option value="EU">España / Unión Europea</option>
+                <option value="OT">Otros países (USD, sujeto a disponibilidad)</option>
               </select>
             </label>
+            <label>
+              Moneda de facturación
+              <input name="moneda" value={moneda} readOnly />
+            </label>
+            <label>
+              Elegí tu plan
+              <select name="plan" defaultValue="mensual" required>
+                <option value="mensual">Mensual — {precioMensual}</option>
+                <option value="anual">Anual — precio a configurar</option>
+              </select>
+            </label>
+            <p className="register-note">
+              El precio internacional en USD o EUR será definido y publicado
+              desde la administración de AgendaMax antes de habilitar la contratación.
+              La moneda y los medios de pago disponibles dependerán del país.
+            </p>
             <div className="register-note">
               <strong>Prueba gratuita de 10 días.</strong> Al registrarte comenzará
               tu prueba. Si cancelás antes de que termine, no se realizará ningún
