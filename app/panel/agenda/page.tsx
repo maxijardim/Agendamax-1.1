@@ -236,7 +236,22 @@ export default function AgendaPage() {
             </div>
             <button type="button" className="agenda-add-button" onClick={() => { setShowForm(value => !value); setError(""); setMessage(""); }}>＋ Nuevo turno</button>
           </div>
-          <div className="agenda-day-heading"><div><h2>{formatDateLong(date)}</h2><p>{appointments.length} turnos · {activeCount} pendientes o confirmados</p></div><input className="agenda-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar cliente o teléfono" /></div>
+          <nav className="agenda-week-strip" aria-label="Elegir día de la semana">
+            {weekDays.map(day => {
+              const dayValue = todayLocalDateString(day);
+              const isSelected = dayValue === date;
+              return <button type="button" key={dayValue} className={isSelected ? "agenda-week-day selected" : "agenda-week-day"} onClick={() => setDate(dayValue)}>
+                <span>{day.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</span>
+                <strong>{day.getDate()}</strong>
+              </button>;
+            })}
+          </nav>
+          <div className="agenda-day-heading"><div><h2>{formatDateLong(date)}</h2><p>{appointments.length} turnos en total</p></div><input className="agenda-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar cliente o teléfono" /></div>
+          <div className="agenda-status-summary">
+            <span className="agenda-status-key"><i className="key-confirmed" />Confirmados <strong>{confirmedCount}</strong></span>
+            <span className="agenda-status-key"><i className="key-pending" />Pendientes de confirmación <strong>{pendingCount}</strong></span>
+            <span className="agenda-status-key"><i className="key-other" />Otros <strong>{appointments.length - activeCount}</strong></span>
+          </div>
           {showForm && <form className="agenda-form" onSubmit={createAppointment}>
             <h2>Registrar un turno</h2>
             {services.length === 0 ? <p className="agenda-hint">Primero tenés que crear y activar al menos un servicio en <Link href="/panel/servicios">Mis servicios</Link>.</p> : <>
@@ -255,16 +270,33 @@ export default function AgendaPage() {
           </form>}
           {error && <p className="agenda-feedback agenda-error">{error}</p>}
           {message && <p className="agenda-feedback agenda-success">{message}</p>}
-          {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-list">
-            {filteredAppointments.map(item => {
-              const service = services.find(option => option.id === item.service_id);
-              return <article className="agenda-item" key={item.id}>
-                <div className="agenda-time"><strong>{formatTime(item.starts_at)}</strong><span>{formatTime(item.ends_at)}</span></div>
-                <div className="agenda-item-main"><strong>{item.customer_name}</strong><span>{service?.name || "Servicio"}</span><small>{item.customer_phone}{item.customer_email ? " · " + item.customer_email : ""}</small>{item.customer_note && <p>{item.customer_note}</p>}</div>
-                <div className="agenda-item-actions"><span className={"appointment-status status-" + item.status}>{statusLabels[item.status]}</span><select aria-label="Cambiar estado del turno" value={item.status} onChange={e => changeStatus(item, e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-              </article>;
-            })}
-          </div>}
+          {loading ? <div className="dashboard-message">Cargando turnos…</div> : filteredAppointments.length === 0 ? <div className="agenda-empty"><strong>{appointments.length === 0 ? "No hay turnos para este día" : "No encontramos coincidencias"}</strong><p>{appointments.length === 0 ? "Cuando registres o recibas reservas, aparecerán acá." : "Probá con otro nombre o teléfono."}</p></div> : <div className="agenda-timeline-scroll">
+            <div className="agenda-timeline" style={{ height: timelineHeight }}>
+              <div className="agenda-hour-rail">{hourTicks.map(hour => <div className="agenda-hour-label" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }}>{String(hour).padStart(2, "0")}:00</div>)}</div>
+              <div className="agenda-events">
+                {hourTicks.map(hour => <div className="agenda-hour-line" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }} />)}
+                {visibleAppointments.map(item => {
+                  const service = services.find(option => option.id === item.service_id);
+                  const start = new Date(item.starts_at);
+                  const end = new Date(item.ends_at);
+                  const startMinutes = (start.getHours() - timelineStartHour) * 60 + start.getMinutes();
+                  const duration = Math.max(1, (end.getTime() - start.getTime()) / 60000);
+                  const top = startMinutes * pixelsPerMinute;
+                  const height = duration * pixelsPerMinute;
+                  return <article className={"agenda-event event-" + item.status} key={item.id} style={{ top, height }} title={item.customer_name + " · " + (service?.name || "Servicio")}>
+                    <div className="agenda-event-time">{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</div>
+                    <strong>{item.customer_name}</strong>
+                    <span>{service?.name || "Servicio"}</span>
+                    <div className="agenda-event-bottom">
+                      <span className={"appointment-status status-" + item.status}>{statusLabels[item.status]}</span>
+                      <select aria-label={"Cambiar estado de " + item.customer_name} value={item.status} onChange={e => changeStatus(item, e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                    </div>
+                  </article>;
+                })}
+              </div>
+            </div>
+          </div>
+          }
           <div className="dashboard-footer">AgendaMax · Tu tiempo, organizado.</div>
         </div>
       </section>
