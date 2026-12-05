@@ -304,3 +304,42 @@ with check (
   )
 );
 
+
+
+-- Excepciones de calendario: feriados, licencias, vacaciones y horarios especiales.
+create table if not exists public.business_special_days (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  title text not null,
+  start_date date not null,
+  end_date date not null,
+  is_closed boolean not null default true,
+  open_time time,
+  close_time time,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (end_date >= start_date),
+  check (
+    (is_closed = true and open_time is null and close_time is null)
+    or
+    (is_closed = false and open_time is not null and close_time is not null and close_time > open_time)
+  )
+);
+
+create index if not exists business_special_days_business_dates_idx
+on public.business_special_days(business_id, start_date, end_date);
+
+alter table public.business_special_days enable row level security;
+
+grant select, insert, update, delete on public.business_special_days to authenticated;
+
+drop policy if exists "members read own special days" on public.business_special_days;
+create policy "members read own special days"
+on public.business_special_days for select to authenticated
+using (public.is_business_member(business_id) or public.is_agendamax_superadmin());
+
+drop policy if exists "members manage own special days" on public.business_special_days;
+create policy "members manage own special days"
+on public.business_special_days for all to authenticated
+using (public.is_business_member(business_id) or public.is_agendamax_superadmin())
+with check (public.is_business_member(business_id) or public.is_agendamax_superadmin());
