@@ -35,7 +35,7 @@ export default function Home() {
           </p>
 
           <div className="actions">
-            <a href="#registro" className="primary-button">
+            <a href="/registro" className="primary-button">
               Registrá tu negocio
             </a>
             <a href="#reservar" className="secondary-button">
@@ -79,7 +79,7 @@ export default function Home() {
           Sumate a AgendaMax y comenzá a organizar
           tus reservas desde un solo lugar.
         </p>
-        <a href="#registro" className="primary-button">
+        <a href="/registro" className="primary-button">
           Registrá tu negocio
         </a>
       </section>
