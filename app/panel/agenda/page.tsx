@@ -192,6 +192,24 @@ export default function AgendaPage() {
     (item.customer_name + " " + item.customer_phone).toLocaleLowerCase().includes(search.toLocaleLowerCase())
   );
   const activeCount = appointments.filter(item => item.status === "pending" || item.status === "confirmed").length;
+  const pendingCount = appointments.filter(item => item.status === "pending").length;
+  const confirmedCount = appointments.filter(item => item.status === "confirmed").length;
+  const selectedDate = localDayStart(date);
+  const weekStart = new Date(selectedDate);
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(weekStart);
+    day.setDate(day.getDate() + index);
+    return day;
+  });
+  const visibleAppointments = filteredAppointments.filter(item => item.status !== "rejected" && item.status !== "canceled");
+  const firstAppointmentHour = visibleAppointments.length ? Math.min(...visibleAppointments.map(item => new Date(item.starts_at).getHours())) : 8;
+  const lastAppointmentHour = visibleAppointments.length ? Math.max(...visibleAppointments.map(item => Math.ceil(new Date(item.ends_at).getHours() + new Date(item.ends_at).getMinutes() / 60))) : 19;
+  const timelineStartHour = Math.min(7, firstAppointmentHour);
+  const timelineEndHour = Math.max(21, lastAppointmentHour + 1);
+  const pixelsPerMinute = 1.35;
+  const timelineHeight = (timelineEndHour - timelineStartHour) * 60 * pixelsPerMinute;
+  const hourTicks = Array.from({ length: timelineEndHour - timelineStartHour + 1 }, (_, index) => timelineStartHour + index);
 
   return (
     <main className="dashboard-page">
