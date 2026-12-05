@@ -594,3 +594,13 @@ footer {
 .agenda-week-event span,.agenda-week-event small{overflow:hidden;font-size:9px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
 .agenda-week-event select{width:100%;min-width:0;margin-top:auto;padding:1px;border:1px solid #d8e4dc;border-radius:4px;background:#fff;color:#50665a;font-size:9px}
 @media(max-width:760px){.agenda-toolbar-actions{width:100%;justify-content:space-between}.agenda-month-cell{min-height:82px;padding:5px}.agenda-month-events span{font-size:8px}.agenda-month-weekdays span{font-size:9px;padding:9px 2px}.agenda-period-title{min-width:130px;font-size:12px}}
+
+
+/* Más detalle de reservas dentro de cada día del mes */
+.agenda-month-events span{display:flex;flex-direction:column;gap:2px;white-space:normal;overflow:hidden;padding:4px 5px}
+.agenda-month-events span b{overflow:hidden;font-size:9px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.agenda-month-events span small{overflow:hidden;color:#63766b;font-size:8px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.agenda-month-events .month-event-pending{background:#fff5e5}
+.agenda-month-events .month-event-confirmed{background:#eaf5ee}
+.agenda-month-events .month-event-completed{background:#eef1f3}
+.agenda-month-events .month-event-rejected,.agenda-month-events .month-event-canceled{opacity:.65}
