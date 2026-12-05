@@ -34,7 +34,23 @@ export default function IngresarPage() {
       return;
     }
 
-    const user = data.user;
+    // Confirmamos que el cliente tenga guardada la sesión que acaba de iniciar.
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const sessionUser = sessionData.session?.user;
+
+    if (sessionError || !sessionUser) {
+      setMensaje("El inicio de sesión fue aceptado, pero no quedó disponible la sesión para guardar el negocio. Volvé a ingresar.");
+      setEnviando(false);
+      return;
+    }
+
+    if (sessionUser.id !== data.user.id) {
+      setMensaje("La sesión autenticada no coincide con la cuenta ingresada. Cerrá esta página y volvé a ingresar.");
+      setEnviando(false);
+      return;
+    }
+
+    const user = sessionUser;
     const { data: existingBusiness, error: lookupError } = await supabase
       .from("businesses")
       .select("id, name, slug")
@@ -69,10 +85,12 @@ export default function IngresarPage() {
       return;
     }
 
-    const slugBase = negocio.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const slugBase = negocio.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const slug = (slugBase || "negocio") + "-" + crypto.randomUUID().slice(0, 6);
 
-    const { data: createdBusiness, error: businessError } = await supabase
+    // No solicitamos una respuesta SELECT en el mismo INSERT. La lectura se realiza
+    // por separado, después de que el trigger haya asociado al propietario como miembro.
+    const { error: businessError } = await supabase
       .from("businesses")
       .insert({
         owner_user_id: user.id,
@@ -85,17 +103,15 @@ export default function IngresarPage() {
         country_code: pais,
         currency_code: moneda,
         plan_code: plan
-      })
-      .select("id, name")
-      .single();
+      });
 
     if (businessError) {
-      setMensaje("Iniciaste sesión, pero no pudimos guardar el negocio: " + businessError.message + ". No crees otra cuenta; revisaremos este permiso.");
+      setMensaje("La sesión está activa, pero Supabase rechazó la creación del negocio. Detalle: " + businessError.message + " (código " + (businessError.code || "sin código") + "). No crees otra cuenta.");
       setEnviando(false);
       return;
     }
 
-    setMensaje("¡Listo! Se recuperaron los datos del registro y se creó el negocio «" + createdBusiness.name + "» en AgendaMax. Tu espacio quedó registrado; todavía falta construir el panel de administración.");
+    setMensaje("¡Listo! Se creó el negocio «" + negocio + "» en AgendaMax. Tu espacio quedó registrado; todavía falta construir el panel de administración.");
     setEnviando(false);
   }
 
