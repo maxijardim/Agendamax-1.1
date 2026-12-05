@@ -620,3 +620,24 @@ footer {
 .staff-no-breaks{color:#9aa79f;font-size:10px}
 .staff-hours-card .service-form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:620px){.staff-break-row{flex-wrap:wrap}.staff-break-row input[type=time]{width:95px;max-width:95px}.staff-hours-card .service-form-actions button{flex:1}}
+
+
+/* Vista diaria con columnas independientes por profesional */
+.agenda-day-view-scroll{overflow-x:auto;border:1px solid #dfe9e2;border-radius:12px;background:#fff}
+.agenda-day-view{min-width:760px}
+.agenda-day-header{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:60px repeat(auto-fit,minmax(190px,1fr));border-bottom:1px solid #dfe9e2;background:#f8fbf9}
+.agenda-day-header>div{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:8px;border-right:1px solid #e7eee9;color:#345744;font-size:12px;font-weight:750}
+.agenda-day-header>div i{width:11px;height:11px;flex:0 0 11px;border-radius:50%}
+.agenda-day-time-spacer{color:#84948b!important;font-size:10px!important}
+.agenda-day-body{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr)}
+.agenda-day-hours{position:relative;border-right:1px solid #e7eee9}
+.agenda-day-hours span{position:absolute;right:7px;transform:translateY(-50%);color:#87968d;font-size:10px;font-variant-numeric:tabular-nums}
+.agenda-day-columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);min-width:0}
+.agenda-day-column{position:relative;min-width:190px;border-right:1px solid #e7eee9}
+.agenda-day-column:last-child{border-right:0}
+.agenda-day-column>i{position:absolute;left:0;right:0;border-top:1px solid #edf1ee;pointer-events:none}
+.agenda-day-event{position:absolute;left:4px;right:4px;z-index:1;display:flex;flex-direction:column;gap:3px;overflow:hidden;padding:6px 7px;border-left:4px solid #16845c;border-radius:6px;background:#eaf5ee;color:#174b35}
+.agenda-day-event.event-pending{background:#fff3df;color:#70470f}
+.agenda-day-event strong{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.agenda-day-event span,.agenda-day-event small{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.agenda-day-event select{width:100%;min-width:0;margin-top:auto;padding:2px;border:1px solid #d8e4dc;border-radius:4px;background:#fff;color:#50665a;font-size:10px}
