@@ -528,3 +528,13 @@ footer {
 .staff-hours-row>input:disabled{background:#f4f6f4;color:#9aa69e}
 .staff-hours-row .hours-closed{font-size:11px;color:#718378;white-space:nowrap}
 @media(max-width:650px){.staff-mode-options{grid-template-columns:1fr}.staff-hours-row{grid-template-columns:1fr 1fr}.staff-hours-row>strong{grid-column:1/-1}.staff-hours-row .hours-closed{grid-column:1/-1}}
+
+
+/* Formulario de profesionales plegable y selector de color circular */
+.staff-add-button{width:auto;justify-self:start;min-width:190px;padding:0 20px;margin:0 0 24px;cursor:pointer}
+.staff-color-field{align-items:start}
+.staff-color-picker{display:inline-flex;align-items:center}
+.staff-color-picker input[type=color]{width:42px;height:42px;padding:3px;border:1px solid #d5e3da;border-radius:50%;background:#fff;cursor:pointer;overflow:hidden}
+.staff-color-picker input[type=color]::-webkit-color-swatch-wrapper{padding:0;border-radius:50%}
+.staff-color-picker input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.staff-color-picker input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
