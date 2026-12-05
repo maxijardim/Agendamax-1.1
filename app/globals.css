@@ -534,7 +534,7 @@ footer {
 .staff-add-button{width:auto;justify-self:start;min-width:190px;padding:0 20px;margin:0 0 24px;cursor:pointer}
 .staff-color-field{align-items:start}
 .staff-color-picker{display:inline-flex;align-items:center}
-.staff-color-picker input[type=color]{width:42px;height:42px;padding:3px;border:1px solid #d5e3da;border-radius:50%;background:#fff;cursor:pointer;overflow:hidden}
-.staff-color-picker input[type=color]::-webkit-color-swatch-wrapper{padding:0;border-radius:50%}
-.staff-color-picker input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
-.staff-color-picker input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.service-form .staff-color-picker input[type="color"]{display:block!important;box-sizing:border-box!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;padding:3px!important;flex:0 0 42px!important;aspect-ratio:1/1;border:1px solid #d5e3da;border-radius:50%!important;background:#fff;cursor:pointer;overflow:hidden;appearance:none;-webkit-appearance:none}
+.service-form .staff-color-picker input[type="color"]::-webkit-color-swatch-wrapper{width:100%;height:100%;padding:0;border-radius:50%}
+.service-form .staff-color-picker input[type="color"]::-webkit-color-swatch{border:0;border-radius:50%}
+.service-form .staff-color-picker input[type="color"]::-moz-color-swatch{border:0;border-radius:50%}
