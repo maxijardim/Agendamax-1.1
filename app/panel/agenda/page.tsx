@@ -98,7 +98,7 @@ export default function AgendaPage() {
       setTeamMode((settingsResult.data?.team_mode || "solo") as "solo" | "team");
       const members = (staffResult.data || []) as StaffMember[];
       setStaffMembers(members);
-      if (members.length) setSelectedStaffId(members[0].id);
+      if (members.some(person => person.is_active)) setSelectedStaffId(members.find(person => person.is_active)!.id);
       setLoading(false);
     }
     loadBusiness();
@@ -284,7 +284,7 @@ export default function AgendaPage() {
                 <label>Servicio<select value={serviceId} onChange={e => setServiceId(e.target.value)} required>{services.map(item => <option key={item.id} value={item.id}>{item.name} · {item.duration_minutes} min · {Number(item.price).toLocaleString("es-UY")}</option>)}</select></label>
                 {teamMode === "team" && <label>Profesional<select value={selectedStaffId} onChange={e => setSelectedStaffId(e.target.value)} required>
                   <option value="">Seleccioná un profesional</option>
-                  {staffMembers.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}
+                  {staffMembers.filter(person => person.is_active).map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}
                 </select></label>}
                 <label>Fecha<input type="date" value={date} onChange={e => setDate(e.target.value)} required/></label>
                 <label>Hora de inicio<input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} required/></label>
