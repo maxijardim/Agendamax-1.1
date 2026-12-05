@@ -69,7 +69,7 @@ export default function IngresarPage() {
       return;
     }
 
-    const slugBase = negocio.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const slugBase = negocio.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const slug = (slugBase || "negocio") + "-" + crypto.randomUUID().slice(0, 6);
 
     const { data: createdBusiness, error: businessError } = await supabase
