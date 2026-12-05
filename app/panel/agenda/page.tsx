@@ -88,7 +88,7 @@ export default function AgendaPage() {
           .eq("business_id", business.id).eq("is_active", true).order("name"),
         supabase.from("business_staff_settings").select("team_mode").eq("business_id", business.id).maybeSingle(),
         supabase.from("staff_members").select("id,full_name,role_title,color,is_active")
-          .eq("business_id", business.id).eq("is_active", true).order("display_order").order("full_name")
+          .eq("business_id", business.id).order("display_order").order("full_name")
       ]);
       if (serviceResult.error) setError("No pudimos cargar los servicios: " + serviceResult.error.message);
       if (settingsResult.error) setError("No pudimos cargar la modalidad del negocio: " + settingsResult.error.message);
@@ -300,7 +300,7 @@ export default function AgendaPage() {
             {(() => {
               const unassigned = visibleAppointments.filter(item => !item.staff_id);
               const columns = teamMode
-                ? [...staffMembers.map(person => ({ id: person.id, name: person.full_name, color: person.color })), ...(unassigned.length ? [{ id: "__unassigned__", name: "Sin asignar", color: "#aab5ae" }] : [])]
+                ? [...staffMembers.filter(person => person.is_active || visibleAppointments.some(item => item.staff_id === person.id)).map(person => ({ id: person.id, name: person.full_name + (person.is_active ? "" : " · Inactivo"), color: person.color })), ...(unassigned.length ? [{ id: "__unassigned__", name: "Sin asignar", color: "#aab5ae" }] : [])]
                 : [{ id: "__general__", name: "Agenda general", color: "#16845c" }];
               return <div className="agenda-timeline" style={{ height: timelineHeight, minWidth: 55 + columns.length * 205 }}>
                 <div className="agenda-hour-rail">{hourTicks.map(hour => <div className="agenda-hour-label" key={hour} style={{ top: (hour - timelineStartHour) * 60 * pixelsPerMinute }}>{String(hour).padStart(2, "0")}:00</div>)}</div>
