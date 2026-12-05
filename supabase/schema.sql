@@ -79,6 +79,28 @@ create table if not exists public.appointments (
 create index if not exists services_business_id_idx on public.services(business_id);
 create index if not exists appointments_business_start_idx on public.appointments(business_id, starts_at);
 
+
+-- Horarios semanales privados de cada negocio.
+create table if not exists public.business_hours (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  day_of_week smallint not null check (day_of_week between 0 and 6),
+  is_closed boolean not null default true,
+  open_time time,
+  close_time time,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (business_id, day_of_week),
+  check (
+    (is_closed = true and open_time is null and close_time is null)
+    or
+    (is_closed = false and open_time is not null and close_time is not null and close_time > open_time)
+  )
+);
+
+create index if not exists business_hours_business_id_idx
+on public.business_hours(business_id);
+
 -- La cuenta propietaria se incorpora automáticamente como miembro del negocio.
 create or replace function public.add_business_owner_membership()
 returns trigger
@@ -128,6 +150,7 @@ alter table public.business_members enable row level security;
 alter table public.business_public_profiles enable row level security;
 alter table public.services enable row level security;
 alter table public.appointments enable row level security;
+alter table public.business_hours enable row level security;
 
 -- Cada usuario ve solo negocios de los que es miembro. El superadmin puede ver todos.
 drop policy if exists "business members read own business" on public.businesses;
@@ -159,6 +182,19 @@ using (public.is_business_member(business_id) or public.is_agendamax_superadmin(
 drop policy if exists "members manage own services" on public.services;
 create policy "members manage own services"
 on public.services for all to authenticated
+using (public.is_business_member(business_id) or public.is_agendamax_superadmin())
+with check (public.is_business_member(business_id) or public.is_agendamax_superadmin());
+
+
+-- Los horarios solo pueden ser consultados y administrados por miembros del negocio.
+drop policy if exists "members read own business hours" on public.business_hours;
+create policy "members read own business hours"
+on public.business_hours for select to authenticated
+using (public.is_business_member(business_id) or public.is_agendamax_superadmin());
+
+drop policy if exists "members manage own business hours" on public.business_hours;
+create policy "members manage own business hours"
+on public.business_hours for all to authenticated
 using (public.is_business_member(business_id) or public.is_agendamax_superadmin())
 with check (public.is_business_member(business_id) or public.is_agendamax_superadmin());
 
