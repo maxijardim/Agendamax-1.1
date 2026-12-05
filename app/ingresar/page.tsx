@@ -2,9 +2,11 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
 export default function IngresarPage() {
+  const router = useRouter();
   const [mensaje, setMensaje] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -65,7 +67,8 @@ export default function IngresarPage() {
     }
 
     if (existingBusiness) {
-      setMensaje("¡Bienvenido/a! Tu cuenta ya tiene el negocio «" + existingBusiness.name + "» registrado. El siguiente paso será habilitar tu panel de administración.");
+      setMensaje("¡Bienvenido/a! Tu negocio «" + existingBusiness.name + "» está listo. ");
+      router.push("/panel");
       setEnviando(false);
       return;
     }
@@ -111,7 +114,8 @@ export default function IngresarPage() {
       return;
     }
 
-    setMensaje("¡Listo! Se creó el negocio «" + negocio + "» en AgendaMax. Tu espacio quedó registrado; todavía falta construir el panel de administración.");
+    setMensaje("¡Listo! Se creó tu negocio. Abriendo el panel…");
+    router.push("/panel");
     setEnviando(false);
   }
 
