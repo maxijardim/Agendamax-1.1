@@ -29,7 +29,7 @@ const monthValue = () => {
 };
 const money = (value: number, currency: string) =>
   new Intl.NumberFormat("es-UY", { style: "currency", currency }).format(value);
-const phoneKey = (value: string) => value.replace(/\\D/g, "");
+const phoneKey = (value: string) => value.replace(/\D/g, "");
 const whatsappNumber = (value: string) => {
   let digits = phoneKey(value);
   if (digits.startsWith("00")) digits = digits.slice(2);
@@ -41,7 +41,6 @@ const whatsappNumber = (value: string) => {
 export default function CustomersPage() {
   const router = useRouter();
   const [client, setClient] = useState<SupabaseClient | null>(null);
-  const [businessId, setBusinessId] = useState("");
   const [businessName, setBusinessName] = useState("Mi negocio");
   const [currency, setCurrency] = useState("UYU");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -67,7 +66,6 @@ export default function CustomersPage() {
         setError(businessError?.message || "No encontramos un negocio asociado a esta cuenta.");
         setLoading(false); return;
       }
-      setBusinessId(business.id);
       setBusinessName(business.name);
       setCurrency(business.currency_code || "UYU");
       const [appointmentResult, serviceResult] = await Promise.all([
