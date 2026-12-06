@@ -137,7 +137,7 @@ export default function PanelPage() {
         <Link className="sidebar-link" href="/panel/horarios"><span>◷</span> Horarios</Link>
         <Link className="sidebar-link" href="/panel/personal"><span>♙</span> Personal y profesionales</Link>
         <Link className="sidebar-link" href="/panel/excepciones"><span>▣</span> Excepciones y cierres</Link>
-        <a className="sidebar-link" href="#clientes"><span>♙</span> Clientes <em>Próximamente</em></a>
+        <Link className="sidebar-link" href="/panel/clientes"><span>♙</span> Clientes</Link>
         <a className="sidebar-link" href="#negocio"><span>⚙</span> Mi negocio</a>
         <div className="sidebar-bottom">
           <div className="sidebar-help">¿Necesitás ayuda?<br /><span>Estamos preparando el centro de ayuda.</span></div>
@@ -172,6 +172,7 @@ export default function PanelPage() {
               <div className="dashboard-section-heading"><div><h2>Accesos rápidos</h2><p>Las herramientas principales de tu negocio.</p></div></div>
               <div className="quick-grid">
                 <Link href="/panel/agenda" className="quick-card"><span className="quick-icon">▣</span><strong>Ver agenda</strong><p>Consultá y organizá tus turnos.</p><span className="quick-arrow">→</span></Link>
+                <Link href="/panel/clientes" className="quick-card"><span className="quick-icon">♙</span><strong>Clientes</strong><p>Consultá contactos, visitas e ingresos mensuales.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/servicios" className="quick-card"><span className="quick-icon">✳</span><strong>Configurar servicios</strong><p>Agregá servicios, duración y precios.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/horarios" className="quick-card"><span className="quick-icon">◷</span><strong>Definir horarios</strong><p>Establecé tus días y horas de atención.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/personal" className="quick-card"><span className="quick-icon">♙</span><strong>Personal y profesionales</strong><p>Administrá tu equipo y sus horarios individuales.</p><span className="quick-arrow">→</span></Link>
