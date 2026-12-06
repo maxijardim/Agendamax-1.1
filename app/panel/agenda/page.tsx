@@ -25,7 +25,7 @@ const statusLabels: Record<AppointmentStatus, string> = {
   confirmed: "Confirmado",
   rejected: "Rechazado",
   canceled: "Cancelado",
-  completed: "Completado"
+  completed: "Atendido"
 };
 const todayLocal = () => {
   const now = new Date();
@@ -218,6 +218,10 @@ export default function AgendaPage() {
 
   async function changeStatus(appointment: Appointment, status: AppointmentStatus) {
     if (!client || !businessId) return;
+    if (status === "completed") {
+      const attended = window.confirm("¿Confirmás que " + appointment.customer_name + " asistió y fue atendido/a?");
+      if (!attended) return;
+    }
     setError(""); setMessage("");
     const { error: updateError } = await client.from("appointments").update({ status })
       .eq("id", appointment.id).eq("business_id", businessId);
