@@ -179,10 +179,11 @@ export default function PanelPage() {
                 <Link href="/panel/excepciones" className="quick-card"><span className="quick-icon">▣</span><strong>Feriados y vacaciones</strong><p>Configurá cierres y horarios especiales.</p><span className="quick-arrow">→</span></Link>
               </div>
 
-              <div className="dashboard-section-heading"><div><h2>Configuración de tu espacio</h2><p>Tu negocio ya está creado. Estos son los próximos pasos.</p></div></div>
+              <div className="dashboard-section-heading"><div><h2>Configuración de tu espacio</h2><p>Personalizá la página que verán tus clientes.</p></div></div>
+              <Link href="/panel/apariencia" className="setup-card setup-card-link"><div className="setup-number">◈</div><div className="setup-copy"><strong>Personalizar página pública</strong><p>Elegí el estilo, los colores y las imágenes de tu negocio.</p></div><span className="setup-status">Configurar</span></Link>
               <section className="public-profile-panel">
                 <div><span className="welcome-kicker">RESERVAS ONLINE</span><h2>Enlace público de tu negocio</h2><p>Compartí este enlace para que tus clientes consulten servicios y soliciten turnos.</p><a href={"/reservar/" + publicSlug} target="_blank" rel="noreferrer">agendamax-produccion.vercel.app/reservar/{publicSlug}</a><span className={"public-profile-state " + (publicPublished ? "published" : "")}>{publicPublished ? "Página publicada" : "Página no publicada"}</span></div>
-                <button type="button" onClick={togglePublicProfile} disabled={savingPublic || !publicSlug}>{savingPublic ? "Guardando…" : publicPublished ? "Despublicar página" : "Publicar página"}</button>
+                <div className="public-profile-actions"><Link className="secondary-action" href="/panel/apariencia">Personalizar diseño</Link><button type="button" onClick={togglePublicProfile} disabled={savingPublic || !publicSlug}>{savingPublic ? "Guardando…" : publicPublished ? "Despublicar página" : "Publicar página"}</button></div>
               </section>
               <div className="setup-card" id="negocio">
                 <div className="setup-check">✓</div><div className="setup-copy"><strong>Perfil del negocio creado</strong><p>{business.name} · {business.category}</p></div><span className="setup-status">Completado</span>
