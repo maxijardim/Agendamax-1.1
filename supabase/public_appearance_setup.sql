@@ -29,7 +29,7 @@ create policy "Business members upload own AgendaMax images"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'agendamax-business-assets'
-  and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
   and public.is_business_member(((storage.foldername(name))[1])::uuid)
 );
 
@@ -38,12 +38,12 @@ create policy "Business members update own AgendaMax images"
 on storage.objects for update to authenticated
 using (
   bucket_id = 'agendamax-business-assets'
-  and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
   and public.is_business_member(((storage.foldername(name))[1])::uuid)
 )
 with check (
   bucket_id = 'agendamax-business-assets'
-  and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
   and public.is_business_member(((storage.foldername(name))[1])::uuid)
 );
 
@@ -52,7 +52,7 @@ create policy "Business members delete own AgendaMax images"
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'agendamax-business-assets'
-  and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+  and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
   and public.is_business_member(((storage.foldername(name))[1])::uuid)
 );
 
