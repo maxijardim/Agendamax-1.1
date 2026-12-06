@@ -228,7 +228,7 @@ export default function AgendaPage() {
     if (updateError) setError("No pudimos actualizar el turno: " + updateError.message);
     else {
       setAppointments(current => current.map(item => item.id === appointment.id ? { ...item, status } : item));
-      setMessage("Estado del turno actualizado.");
+      setMessage(status === "completed" ? "Cliente marcado como atendido." : "Estado del turno actualizado.");
     }
   }
 
