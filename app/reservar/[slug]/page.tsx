@@ -13,6 +13,11 @@ type PublicProfile = {
   category: string;
   description: string | null;
   logo_url: string | null;
+  cover_url: string | null;
+  theme_style: "minimal" | "classic" | "visual";
+  primary_color: string;
+  secondary_color: string;
+  background_color: string;
   public_phone: string | null;
   public_email: string | null;
   currency_code: string;
@@ -150,10 +155,17 @@ export default function PublicBookingPage() {
   if (loading) return <main className="public-booking-page"><div className="public-booking-card">Cargando negocio…</div></main>;
   if (!profile) return <main className="public-booking-page"><div className="public-booking-card"><h1>AgendaMax</h1><p>{error || "Este enlace no está disponible."}</p></div></main>;
 
+  const publicTheme = {
+    "--public-primary": profile.primary_color || "#16845c",
+    "--public-secondary": profile.secondary_color || "#e5f3eb",
+    "--public-background": profile.background_color || "#f2f7f4"
+  } as React.CSSProperties;
+
   return (
-    <main className="public-booking-page">
+    <main className={"public-booking-page theme-" + (profile.theme_style || "classic")} style={publicTheme}>
       <section className="public-booking-card">
-        <header className="public-booking-brand"><span className="public-booking-mark">A</span><span>AgendaMax</span></header>
+        <header className="public-booking-brand"><span className="public-booking-mark">{profile.logo_url ? <img src={profile.logo_url} alt="" /> : "A"}</span><span>{profile.display_name}</span></header>
+        {profile.cover_url && <div className="public-booking-cover"><img src={profile.cover_url} alt={"Imagen de " + profile.display_name} /></div>}
         <div className="public-business-heading">
           {profile.logo_url && <img src={profile.logo_url} alt={"Logo de " + profile.display_name} />}
           <p className="public-booking-eyebrow">{profile.category}</p>
