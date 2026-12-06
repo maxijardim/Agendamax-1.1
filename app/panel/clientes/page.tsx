@@ -94,7 +94,7 @@ export default function CustomersPage() {
       const service = serviceMap.get(appointment.service_id);
       const visitDate = new Date(appointment.starts_at);
       const inMonth = visitDate.getFullYear() === year && visitDate.getMonth() + 1 === monthNumber;
-      const earns = appointment.status === "confirmed" || appointment.status === "completed";
+      const earns = appointment.status === "completed";
       const existing = groups.get(key) || {
         key, name: appointment.customer_name, phone: appointment.customer_phone,
         visits: 0, revenue: 0, lastVisit: appointment.starts_at, services: []
@@ -152,8 +152,8 @@ export default function CustomersPage() {
               <span>Resumen de {monthLabel}</span>
             </section>
             <div className="stats-grid customer-stats">
-              <article className="stat-card"><div className="stat-icon blue">♙</div><span>Clientes atendidos</span><strong>{customerCount}</strong><small>Con visitas confirmadas o completadas</small></article>
-              <article className="stat-card"><div className="stat-icon green">▣</div><span>Visitas del mes</span><strong>{totalVisits}</strong><small>Turnos confirmados o completados</small></article>
+              <article className="stat-card"><div className="stat-icon blue">♙</div><span>Clientes atendidos</span><strong>{customerCount}</strong><small>Con al menos una visita marcada como atendida</small></article>
+              <article className="stat-card"><div className="stat-icon green">▣</div><span>Visitas del mes</span><strong>{totalVisits}</strong><small>Turnos marcados como atendidos</small></article>
               <article className="stat-card"><div className="stat-icon orange">$</div><span>Ingresos del mes</span><strong>{money(totalRevenue, currency)}</strong><small>Según el precio actual de cada servicio</small></article>
             </div>
             <div className="customer-list-heading"><div><h2>Listado de clientes</h2><p>{monthlyCustomers.length} contactos encontrados · ordenados por ingreso mensual</p></div><input aria-label="Buscar cliente" placeholder="Buscar por nombre o WhatsApp" value={search} onChange={event => setSearch(event.target.value)} /></div>
