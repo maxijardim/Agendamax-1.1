@@ -697,3 +697,14 @@ footer {
 .public-booking-success h2{font-size:24px;margin:0 0 10px}
 .public-booking-success p{color:#687b70;line-height:1.55}
 @media(max-width:560px){.public-booking-page{padding:0;background:#fff}.public-booking-card{border:0;border-radius:0;box-shadow:none}.public-booking-brand{padding:16px 20px}.public-business-heading{padding:26px 20px 20px}.public-business-heading h1{font-size:26px}.public-booking-form{padding:4px 20px 24px}.public-service-option{padding:12px}.public-booking-success{padding:32px 20px}}
+
+
+.public-profile-panel{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:22px 24px;margin:0 0 22px;background:#f5faf7;border:1px solid #dcebe1;border-radius:14px}
+.public-profile-panel h2{font-size:19px;margin:5px 0 7px;color:#214332}
+.public-profile-panel p{margin:0 0 9px;color:#6d7f74;font-size:13px}
+.public-profile-panel a{display:block;color:#16764f;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.public-profile-state{display:inline-block;margin-top:10px;padding:5px 9px;border-radius:20px;background:#fff0e8;color:#a45b2c;font-size:11px;font-weight:800}
+.public-profile-state.published{background:#e5f5eb;color:#18734b}
+.public-profile-panel>button{flex:0 0 auto;border:0;border-radius:9px;background:#16845c;color:#fff;padding:11px 16px;font-weight:800;cursor:pointer}
+.public-profile-panel>button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:650px){.public-profile-panel{align-items:stretch;flex-direction:column}.public-profile-panel>button{width:100%}}
