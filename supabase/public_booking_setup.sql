@@ -371,6 +371,9 @@ end;
 $$;
 
 revoke all on function public.agendamax_public_slot_available(uuid,text,uuid,timestamptz,timestamptz) from public, anon, authenticated;
+revoke all on function public.agendamax_public_booking_profile(text) from public;
+revoke all on function public.agendamax_public_booking_slots(text,uuid,date,uuid) from public;
+revoke all on function public.agendamax_create_public_booking(text,uuid,date,text,uuid,text,text,text,text) from public;
 revoke all on function public.agendamax_create_public_profile() from public, anon, authenticated;
 grant execute on function public.agendamax_public_booking_profile(text) to anon, authenticated;
 grant execute on function public.agendamax_public_booking_slots(text,uuid,date,uuid) to anon, authenticated;
