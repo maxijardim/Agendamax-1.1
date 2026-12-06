@@ -204,7 +204,7 @@ export default function PublicBookingPage() {
 
             <div className="public-booking-step"><span>{profile.team_mode === "team" && profile.staff.length > 0 ? "4" : "3"}</span><div><h2>Tus datos</h2><p>El negocio los utilizará para comunicarse contigo.</p></div></div>
             <label className="public-booking-field">Nombre y apellido<input value={customerName} onChange={event => setCustomerName(event.target.value)} maxLength={120} required placeholder="Tu nombre" /></label>
-            <label className="public-booking-field">Teléfono<input value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={40} required placeholder="Tu celular" /></label>
+            <label className="public-booking-field">WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={40} required placeholder="Ej. +598 99 123 456" /><small>Usaremos este número para comunicarnos sobre tu reserva y enviarte avisos.</small></label>
             <label className="public-booking-field">Correo electrónico (opcional)<input type="email" value={customerEmail} onChange={event => setCustomerEmail(event.target.value)} maxLength={160} placeholder="tu@correo.com" /></label>
             <label className="public-booking-field">Mensaje (opcional)<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} rows={3} maxLength={500} placeholder="Información adicional" /></label>
             {error && <p className="public-booking-error">{error}</p>}
