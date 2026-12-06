@@ -21,6 +21,9 @@ export default function PanelPage() {
   const [servicesCount, setServicesCount] = useState(0);
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
+  const [publicSlug, setPublicSlug] = useState("");
+  const [publicPublished, setPublicPublished] = useState(false);
+  const [savingPublic, setSavingPublic] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -58,6 +61,33 @@ export default function PanelPage() {
       }
 
       setBusiness(data as Business);
+      const { data: publicProfile, error: profileError } = await client
+        .from("business_public_profiles")
+        .select("slug,is_published")
+        .eq("business_id", data.id)
+        .maybeSingle();
+      if (profileError) {
+        setError("No pudimos cargar el enlace público: " + profileError.message);
+        setLoading(false);
+        return;
+      }
+      if (publicProfile) {
+        setPublicSlug(publicProfile.slug);
+        setPublicPublished(publicProfile.is_published);
+      } else {
+        const { data: createdProfile, error: createProfileError } = await client
+          .from("business_public_profiles")
+          .upsert({ business_id: data.id, slug: data.slug, display_name: data.name, category: data.category, currency_code: data.currency_code, is_published: false }, { onConflict: "business_id" })
+          .select("slug,is_published")
+          .single();
+        if (createProfileError) {
+          setError("No pudimos preparar el enlace público: " + createProfileError.message);
+          setLoading(false);
+          return;
+        }
+        setPublicSlug(createdProfile.slug);
+        setPublicPublished(createdProfile.is_published);
+      }
 
       const [services, appointments, pending] = await Promise.all([
         client.from("services").select("id", { count: "exact", head: true }).eq("business_id", data.id),
@@ -73,6 +103,19 @@ export default function PanelPage() {
 
     loadPanel();
   }, [router]);
+
+  async function togglePublicProfile() {
+    if (!supabase || !business || !publicSlug) return;
+    setSavingPublic(true);
+    setError("");
+    const { error: updateError } = await supabase
+      .from("business_public_profiles")
+      .update({ is_published: !publicPublished })
+      .eq("business_id", business.id);
+    if (updateError) setError("No pudimos actualizar la publicación: " + updateError.message);
+    else setPublicPublished(!publicPublished);
+    setSavingPublic(false);
+  }
 
   async function salir() {
     if (supabase) await supabase.auth.signOut();
@@ -136,6 +179,10 @@ export default function PanelPage() {
               </div>
 
               <div className="dashboard-section-heading"><div><h2>Configuración de tu espacio</h2><p>Tu negocio ya está creado. Estos son los próximos pasos.</p></div></div>
+              <section className="public-profile-panel">
+                <div><span className="welcome-kicker">RESERVAS ONLINE</span><h2>Enlace público de tu negocio</h2><p>Compartí este enlace para que tus clientes consulten servicios y soliciten turnos.</p><a href={"/reservar/" + publicSlug} target="_blank" rel="noreferrer">agendamax-produccion.vercel.app/reservar/{publicSlug}</a><span className={"public-profile-state " + (publicPublished ? "published" : "")}>{publicPublished ? "Página publicada" : "Página no publicada"}</span></div>
+                <button type="button" onClick={togglePublicProfile} disabled={savingPublic || !publicSlug}>{savingPublic ? "Guardando…" : publicPublished ? "Despublicar página" : "Publicar página"}</button>
+              </section>
               <div className="setup-card" id="negocio">
                 <div className="setup-check">✓</div><div className="setup-copy"><strong>Perfil del negocio creado</strong><p>{business.name} · {business.category}</p></div><span className="setup-status">Completado</span>
               </div>
