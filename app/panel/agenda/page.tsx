@@ -314,7 +314,7 @@ export default function AgendaPage() {
                 {visibleAppointments.filter(item=>teamMode?item.staff_id===person.id:!item.staff_id).map(item=>{const service=services.find(s=>s.id===item.service_id);const start=new Date(item.starts_at),end=new Date(item.ends_at);const top=((start.getHours()-timelineStartHour)*60+start.getMinutes())*pixelsPerMinute;const height=Math.max(26,(end.getTime()-start.getTime())/60000*pixelsPerMinute);return <article className={"agenda-day-event event-"+item.status} key={item.id} style={{top,height,borderLeftColor:person.color}}><strong>{item.customer_name}</strong><span>{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</span><small>{service?.name||"Servicio"}</small><select aria-label={"Cambiar estado de "+item.customer_name} value={item.status} onChange={e=>changeStatus(item,e.target.value as AppointmentStatus)}>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></article>;})}
               </div>)}</div>
             </div>
-          </div></div>
+          </div></div>}
           <div className="dashboard-footer">AgendaMax · Tu tiempo, organizado.</div>
         </div>
       </section>
