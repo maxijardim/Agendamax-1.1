@@ -30,6 +30,13 @@ const monthValue = () => {
 const money = (value: number, currency: string) =>
   new Intl.NumberFormat("es-UY", { style: "currency", currency }).format(value);
 const phoneKey = (value: string) => value.replace(/\\D/g, "");
+const whatsappNumber = (value: string) => {
+  let digits = phoneKey(value);
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("598")) return digits;
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return digits.length <= 9 ? "598" + digits : digits;
+};
 
 export default function CustomersPage() {
   const router = useRouter();
@@ -155,7 +162,7 @@ export default function CustomersPage() {
             {filtered.length === 0 ? <div className="public-booking-empty">{monthlyCustomers.length ? "No encontramos clientes con esa búsqueda." : "Todavía no hay clientes registrados mediante reservas."}</div> : (
               <div className="customer-table-wrap"><table className="customer-table"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Visitas del mes</th><th>Ingreso del mes</th><th>Última reserva</th></tr></thead><tbody>
                 {filtered.map(customer => {
-                  const digits = phoneKey(customer.phone);
+                  const digits = whatsappNumber(customer.phone);
                   return <tr key={customer.key}>
                     <td><strong>{customer.name}</strong><small>{customer.services.length ? customer.services.join(", ") : "Sin visitas este mes"}</small></td>
                     <td>{customer.phone ? <a href={digits ? "https://wa.me/" + digits : undefined} target="_blank" rel="noreferrer">{customer.phone}</a> : "—"}</td>
