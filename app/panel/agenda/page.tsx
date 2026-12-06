@@ -47,7 +47,7 @@ export default function AgendaPage() {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [date, setDate] = useState(todayLocal);
-  const [viewMode, setViewMode] = useState<"month" | "day">("month");
+  const [viewMode, setViewMode] = useState<"month" | "week" | "day">("month");
   const weekViewRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -107,11 +107,11 @@ export default function AgendaPage() {
   }, [router]);
 
   useEffect(() => {
-    if (viewMode !== "day") return;
+    if (viewMode === "month") return;
     const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (target && weekViewRef.current && !weekViewRef.current.contains(target)) {
-        setViewMode("month");
+        setViewMode(viewMode === "day" ? "week" : "month");
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
@@ -128,6 +128,9 @@ export default function AgendaPage() {
       if (viewMode === "month") {
         rangeStart.setDate(1); rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
         rangeEnd.setTime(rangeStart.getTime()); rangeEnd.setDate(rangeEnd.getDate() + 42);
+      } else if (viewMode === "week") {
+        rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+        rangeEnd.setTime(rangeStart.getTime()); rangeEnd.setDate(rangeEnd.getDate() + 7);
       } else { rangeEnd.setDate(rangeEnd.getDate() + 1); }
       const { data, error: loadError } = await client!
         .from("appointments")
@@ -148,6 +151,7 @@ export default function AgendaPage() {
     const selected = localDayStart(date);
     const start = new Date(selected); const end = new Date(selected);
     if (viewMode === "month") { start.setDate(1); start.setDate(start.getDate()-((start.getDay()+6)%7)); end.setTime(start.getTime()); end.setDate(end.getDate()+42); }
+    else if (viewMode === "week") { start.setDate(start.getDate()-((start.getDay()+6)%7)); end.setTime(start.getTime()); end.setDate(end.getDate()+7); }
     else end.setDate(end.getDate()+1);
     const { data, error: loadError } = await client.from("appointments")
       .select("id,service_id,staff_id,customer_name,customer_email,customer_phone,starts_at,ends_at,status,customer_note")
@@ -245,7 +249,7 @@ export default function AgendaPage() {
   const timelineStartHour=7, timelineEndHour=22, pixelsPerMinute=1.15;
   const timelineHeight=(timelineEndHour-timelineStartHour)*60*pixelsPerMinute;
   const hourTicks=Array.from({length:timelineEndHour-timelineStartHour+1},(_,index)=>timelineStartHour+index);
-  const movePeriod=(direction:number)=>{const next=localDayStart(date);if(viewMode==="month"){next.setDate(1);next.setMonth(next.getMonth()+direction);}else next.setDate(next.getDate()+direction);setDate(todayLocalDateString(next));};
+  const movePeriod=(direction:number)=>{const next=localDayStart(date);if(viewMode==="month"){next.setDate(1);next.setMonth(next.getMonth()+direction);}else if(viewMode==="week")next.setDate(next.getDate()+7*direction);else next.setDate(next.getDate()+direction);setDate(todayLocalDateString(next));};
 
   return (
     <main className="dashboard-page">
@@ -266,14 +270,14 @@ export default function AgendaPage() {
           <div className="agenda-toolbar agenda-toolbar-calendar">
             <div className="agenda-date-controls">
               <button type="button" aria-label="Período anterior" onClick={()=>movePeriod(-1)}>‹</button>
-              <strong className="agenda-period-title">{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):selectedDate.toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</strong>
+              <strong className="agenda-period-title">{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):viewMode==="week"?weekDays[0].toLocaleDateString("es-UY",{day:"numeric",month:"short"})+" – "+weekDays[6].toLocaleDateString("es-UY",{day:"numeric",month:"long",year:"numeric"}):selectedDate.toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</strong>
               <button type="button" aria-label="Período siguiente" onClick={()=>movePeriod(1)}>›</button>
               <button type="button" onClick={()=>{setDate(todayLocal());setViewMode("month");}}>Hoy</button>
-              <input aria-label="Elegir fecha" type="date" value={date} onChange={e=>{setDate(e.target.value);setViewMode("day");}}/>
+              <input aria-label="Elegir fecha" type="date" value={date} onChange={e=>{setDate(e.target.value);setViewMode("week");}}/>
             </div>
-            <div className="agenda-toolbar-actions"><div className="agenda-view-switch"><button type="button" className={viewMode==="month"?"selected":""} onClick={()=>setViewMode("month")}>Mes</button><button type="button" className={viewMode==="day"?"selected":""} onClick={()=>setViewMode("day")}>Día</button></div><button type="button" className="agenda-add-button" onClick={()=>{setShowForm(v=>!v);setError("");setMessage("");}}>＋ Nuevo turno</button></div>
+            <div className="agenda-toolbar-actions"><div className="agenda-view-switch"><button type="button" className={viewMode==="month"?"selected":""} onClick={()=>setViewMode("month")}>Mes</button><button type="button" className={viewMode==="week"?"selected":""} onClick={()=>setViewMode("week")}>Semana</button><button type="button" className={viewMode==="day"?"selected":""} onClick={()=>setViewMode("day")}>Día</button></div><button type="button" className="agenda-add-button" onClick={()=>{setShowForm(v=>!v);setError("");setMessage("");}}>＋ Nuevo turno</button></div>
           </div>
-          <div className="agenda-day-heading"><div><h2>{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):selectedDate.toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long"})}</h2><p>{appointments.length} turnos en total</p></div><input className="agenda-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar cliente o teléfono"/></div>
+          <div className="agenda-day-heading"><div><h2>{viewMode==="month"?selectedDate.toLocaleDateString("es-UY",{month:"long",year:"numeric"}):viewMode==="week"?"Semana del "+weekDays[0].toLocaleDateString("es-UY",{day:"numeric",month:"long"}):selectedDate.toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long"})}</h2><p>{appointments.length} turnos en total</p></div><input className="agenda-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar cliente o teléfono"/></div>
           <div className="agenda-status-summary">
             <span className="agenda-status-key"><i className="key-confirmed" />Confirmados <strong>{confirmedCount}</strong></span>
             <span className="agenda-status-key"><i className="key-pending" />Pendientes de confirmación <strong>{pendingCount}</strong></span>
@@ -303,10 +307,15 @@ export default function AgendaPage() {
           {message && <p className="agenda-feedback agenda-success">{message}</p>}
           {loading ? <div className="dashboard-message">Cargando agenda…</div> : viewMode==="month" ? <div className="agenda-month-view">
             <div className="agenda-month-weekdays">{["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>
-            <div className="agenda-month-grid">{calendarDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <button type="button" key={dayValue} className={"agenda-month-cell"+(day.getMonth()!==selectedDate.getMonth()?" outside":"")+(dayValue===todayLocal()?" today":"")+(dayValue===date?" chosen":"")} onClick={()=>{setDate(dayValue);setViewMode("day");}}>
+            <div className="agenda-month-grid">{calendarDays.map(day=>{const dayValue=todayLocalDateString(day);const dayItems=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue);return <button type="button" key={dayValue} className={"agenda-month-cell"+(day.getMonth()!==selectedDate.getMonth()?" outside":"")+(dayValue===todayLocal()?" today":"")+(dayValue===date?" chosen":"")} onClick={()=>{setDate(dayValue);setViewMode("week");}}>
               <strong>{day.getDate()}</strong><span className="agenda-month-count">{dayItems.length ? dayItems.length + (dayItems.length === 1 ? " reserva" : " reservas") : "0 reservas"}</span>
             </button>;})}</div><p className="agenda-month-hint">Seleccioná un día para ver los horarios y las reservas de cada profesional.</p>
-          </div> : <div className="agenda-day-view-scroll" ref={weekViewRef}><div className="agenda-day-view" style={{minWidth:teamMode?Math.max(720,staffMembers.filter(p=>p.is_active||visibleAppointments.some(a=>a.staff_id===p.id)).length*210+60):760}}>
+          </div> : viewMode==="week" ? <div className="agenda-week-view-scroll" ref={weekViewRef}><div className="agenda-week-view">
+            <div className="agenda-week-header"><div className="agenda-week-time-spacer"/>{weekDays.map(day=>{const dayValue=todayLocalDateString(day);const count=visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue).length;return <button type="button" key={dayValue} className={dayValue===todayLocal()?"current":""} onClick={()=>{setDate(dayValue);setViewMode("day");}}><span>{day.toLocaleDateString("es-UY",{weekday:"short"})}</span><strong>{day.getDate()}</strong><small>{count} {count===1?"reserva":"reservas"}</small></button>;})}</div>
+            <div className="agenda-week-body" style={{height:timelineHeight}}><div className="agenda-week-hours">{hourTicks.map(hour=><span key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}>{String(hour).padStart(2,"0")}:00</span>)}</div>
+              <div className="agenda-week-columns">{weekDays.map(day=>{const dayValue=todayLocalDateString(day);return <div className="agenda-week-column" key={dayValue}>{hourTicks.map(hour=><i key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}/>)}{visibleAppointments.filter(item=>todayLocalDateString(new Date(item.starts_at))===dayValue).map(item=>{const service=services.find(s=>s.id===item.service_id);const start=new Date(item.starts_at),end=new Date(item.ends_at);const top=((start.getHours()-timelineStartHour)*60+start.getMinutes())*pixelsPerMinute;const height=Math.max(34,(end.getTime()-start.getTime())/60000*pixelsPerMinute);const person=staffMembers.find(p=>p.id===item.staff_id);return <article className={"agenda-week-event event-"+item.status} key={item.id} style={{top,height,borderLeftColor:person?.color||"#16845c"}}><strong>{item.customer_name}</strong><span>{formatTime(item.starts_at)}–{formatTime(item.ends_at)}</span><small>{service?.name||"Servicio"}</small></article>;})}</div>;})}</div>
+            </div><p className="agenda-month-hint">Seleccioná un día de la semana para abrir la agenda del profesional que lo atenderá.</p>
+          </div></div> : <div className="agenda-day-view-scroll" ref={weekViewRef}><div className="agenda-day-view" style={{minWidth:teamMode?Math.max(720,staffMembers.filter(p=>p.is_active||visibleAppointments.some(a=>a.staff_id===p.id)).length*210+60):760}}>
             <div className="agenda-day-header" style={{gridTemplateColumns:"60px repeat("+(teamMode?Math.max(1,staffMembers.filter(p=>p.is_active||visibleAppointments.some(a=>a.staff_id===p.id)).length):1)+", minmax(190px, 1fr))"}}><div className="agenda-day-time-spacer">Hora</div>{(teamMode?staffMembers.filter(p=>p.is_active||visibleAppointments.some(a=>a.staff_id===p.id)).map(p=>({id:p.id,name:p.full_name,color:p.color})): [{id:"__general__",name:"Agenda general",color:"#16845c"}]).map(person=><div key={person.id}><i style={{background:person.color}}/>{person.name}</div>)}</div>
             <div className="agenda-day-body" style={{height:timelineHeight}}><div className="agenda-day-hours">{hourTicks.map(hour=><span key={hour} style={{top:(hour-timelineStartHour)*60*pixelsPerMinute}}>{String(hour).padStart(2,"0")}:00</span>)}</div>
               <div className="agenda-day-columns">{(teamMode?staffMembers.filter(p=>p.is_active||visibleAppointments.some(a=>a.staff_id===p.id)).map(p=>({id:p.id,name:p.full_name,color:p.color})): [{id:"__general__",name:"Agenda general",color:"#16845c"}]).map(person=><div className="agenda-day-column" key={person.id}>
