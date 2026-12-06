@@ -375,3 +375,7 @@ revoke all on function public.agendamax_create_public_profile() from public, ano
 grant execute on function public.agendamax_public_booking_profile(text) to anon, authenticated;
 grant execute on function public.agendamax_public_booking_slots(text,uuid,date,uuid) to anon, authenticated;
 grant execute on function public.agendamax_create_public_booking(text,uuid,date,text,uuid,text,text,text,text) to anon, authenticated;
+
+-- Permisos de acceso al perfil público desde el panel y desde las funciones RPC.
+grant select, insert, update on public.business_public_profiles to authenticated;
+grant select on public.business_public_profiles to anon;
