@@ -641,3 +641,18 @@ footer {
 .agenda-day-event strong{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .agenda-day-event span,.agenda-day-event small{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .agenda-day-event select{width:100%;min-width:0;margin-top:auto;padding:2px;border:1px solid #d8e4dc;border-radius:4px;background:#fff;color:#50665a;font-size:10px}
+
+
+/* Evitar que las reservas semanales queden cortadas en turnos breves */
+.agenda-week-event{
+  box-sizing:border-box;
+  min-height:46px;
+  gap:2px;
+  padding:4px 5px;
+}
+.agenda-week-event strong,
+.agenda-week-event span,
+.agenda-week-event small{
+  flex:0 0 auto;
+  min-width:0;
+}
