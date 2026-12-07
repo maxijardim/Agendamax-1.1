@@ -66,13 +66,14 @@ export default function PublicBookingPage() {
   const [cancelPhone, setCancelPhone] = useState("");
   const [cancelCode, setCancelCode] = useState("");
   const [canceling, setCanceling] = useState(false);
+  const [copyMessage, setCopyMessage] = useState("");
 
   async function copyCode(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setSuccess("Código copiado.");
+      setCopyMessage("Código copiado.");
     } catch {
-      setError("No se pudo copiar automáticamente. Mantené presionado el código para copiarlo.");
+      setCopyMessage("No se pudo copiar automáticamente. Mantené presionado el código para copiarlo.");
     }
   }
 
@@ -266,6 +267,7 @@ export default function PublicBookingPage() {
             {bookingCode && <p>Código de reserva: <strong>{bookingCode}</strong> <button type="button" aria-label="Copiar código de reserva" title="Copiar código" onClick={() => void copyCode(bookingCode)}>📋</button></p>}
             {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong> <button type="button" aria-label="Copiar código de cancelación" title="Copiar código" onClick={() => void copyCode(cancellationCode)}>📋</button></p>}
             <p>Guardá los dos códigos. Podés copiarlos con el símbolo 📋. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
+            {copyMessage && <p role="status">{copyMessage}</p>}
             <p>El negocio se comunicará contigo para confirmar el turno.</p>
             <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setBookingCode(""); setCancellationCode(""); setBookingStep(1); setPageMode("home"); }}>Volver al inicio</button>
           </div>
