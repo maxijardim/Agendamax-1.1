@@ -1,6 +1,8 @@
 -- AgendaMax: código privado y cancelación segura de reservas públicas.
 -- Ejecutar una sola vez en Supabase > SQL Editor, después de public_booking_setup.sql.
 
+create extension if not exists pgcrypto with schema extensions;
+
 alter table public.appointments
   add column if not exists cancellation_code_hash text;
 
@@ -20,8 +22,8 @@ create or replace function public.agendamax_create_public_booking_with_code(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = public, extensions
+as $
 declare
   v_result jsonb;
   v_appointment_id uuid;
@@ -54,8 +56,8 @@ create or replace function public.agendamax_cancel_public_booking(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = public, extensions
+as $
 declare
   v_canceled_id uuid;
 begin
