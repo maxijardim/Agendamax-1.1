@@ -58,6 +58,7 @@ export default function PublicBookingPage() {
   const [success, setSuccess] = useState("");
   const [assignedStaff, setAssignedStaff] = useState("");
   const [pageMode, setPageMode] = useState<"home" | "booking" | "cancel">("home");
+  const [bookingStep, setBookingStep] = useState(1);
   const [bookingId, setBookingId] = useState("");
   const [cancellationCode, setCancellationCode] = useState("");
   const [cancelAppointmentId, setCancelAppointmentId] = useState("");
@@ -262,55 +263,81 @@ export default function PublicBookingPage() {
         ) : pageMode === "booking" ? (
           <form className="public-booking-form" onSubmit={submitBooking}>
             <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("home"); setError(""); }}>Volver al inicio</button>
-            <div className="public-booking-step"><span>1</span><div><h2>Elegí un servicio</h2><p>Seleccioná qué servicio necesitás.</p></div></div>
-            <div className="public-service-options">
-              {profile.services.map(service => (
-                <button type="button" key={service.id} className={"public-service-option" + (serviceId === service.id ? " selected" : "")} onClick={() => { setServiceId(service.id); setSelectedTime(""); setError(""); }}>
-                  <span><strong>{service.name}</strong>{service.description && <small>{service.description}</small>}<small>{service.duration_minutes} minutos</small></span>
-                  <strong>{money(service.price, profile.currency_code)}</strong>
-                </button>
-              ))}
-            </div>
-
-            {profile.team_mode === "team" && profile.staff.length > 0 && <>
-              <div className="public-booking-step"><span>2</span><div><h2>Elegí un profesional</h2><p>También podés dejar que AgendaMax lo asigne automáticamente.</p></div></div>
-              <select className="public-booking-select" value={staffId} onChange={event => { setStaffId(event.target.value); setSelectedTime(""); }} aria-label="Profesional">
-                <option value="">Cualquiera disponible (asignación automática)</option>
-                {profile.staff.map(person => <option key={person.id} value={person.id}>{person.full_name}{person.role_title ? " · " + person.role_title : ""}</option>)}
-              </select>
+            {bookingStep === 1 && <>
+              <div className="public-booking-step"><span>1</span><div><h2>Elegí un servicio</h2><p>Seleccioná qué servicio necesitás.</p></div></div>
+              <div className="public-service-options">
+                {profile.services.map(service => (
+                  <button type="button" key={service.id} className={"public-service-option" + (serviceId === service.id ? " selected" : "")} onClick={() => { setServiceId(service.id); setSelectedTime(""); setError(""); }}>
+                    <span><strong>{service.name}</strong>{service.description && <small>{service.description}</small>}<small>{service.duration_minutes} minutos</small></span>
+                    <strong>{money(service.price, profile.currency_code)}</strong>
+                  </button>
+                ))}
+              </div>
+              {profile.team_mode === "team" && profile.staff.length > 0 && <>
+                <div className="public-booking-step"><span>2</span><div><h2>Elegí un profesional</h2><p>También podés dejar que AgendaMax lo asigne automáticamente.</p></div></div>
+                <select className="public-booking-select" value={staffId} onChange={event => { setStaffId(event.target.value); setSelectedTime(""); }} aria-label="Profesional">
+                  <option value="">Cualquiera disponible (asignación automática)</option>
+                  {profile.staff.map(person => <option key={person.id} value={person.id}>{person.full_name}{person.role_title ? " · " + person.role_title : ""}</option>)}
+                </select>
+              </>}
+              <button type="button" className="public-booking-submit" disabled={!selectedService} onClick={() => { setBookingStep(2); setError(""); }}>Continuar a elegir fecha</button>
             </>}
 
-            <div className="public-booking-step"><span>{profile.team_mode === "team" && profile.staff.length > 0 ? "3" : "2"}</span><div><h2>Elegí fecha y horario</h2><p>Los horarios se actualizan según la disponibilidad real.</p></div></div>
-            <div className="public-calendar">
-              <div className="public-calendar-toolbar">
-                <button type="button" aria-label="Mes anterior" disabled={!canGoPrevious} onClick={() => setCalendarMonth(previousMonth)}>‹</button>
-                <strong>{monthLabel}</strong>
-                <button type="button" aria-label="Mes siguiente" disabled={!canGoNext} onClick={() => setCalendarMonth(nextMonth)}>›</button>
+            {bookingStep === 2 && <>
+              <div className="public-booking-step"><span>2</span><div><h2>Elegí el día</h2><p>Seleccioná una fecha del calendario.</p></div></div>
+              <div className="public-calendar">
+                <div className="public-calendar-toolbar">
+                  <button type="button" aria-label="Mes anterior" disabled={!canGoPrevious} onClick={() => setCalendarMonth(previousMonth)}>‹</button>
+                  <strong>{monthLabel}</strong>
+                  <button type="button" aria-label="Mes siguiente" disabled={!canGoNext} onClick={() => setCalendarMonth(nextMonth)}>›</button>
+                </div>
+                <div className="public-calendar-grid public-calendar-weekdays">
+                  {["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day => <span key={day}>{day}</span>)}
+                </div>
+                <div className="public-calendar-grid">
+                  {calendarCells.map(cell => {
+                    const disabled = !cell.inMonth || cell.date < minDate || cell.date > maxDate;
+                    return <button type="button" key={cell.date} disabled={disabled} className={(date === cell.date ? "selected " : "") + (!cell.inMonth ? "outside-month" : "")} onClick={() => { setDate(cell.date); setSelectedTime(""); setError(""); }}>{cell.day}</button>;
+                  })}
+                </div>
+                <p className="public-calendar-hint">Disponibilidad para los próximos 90 días.</p>
               </div>
-              <div className="public-calendar-grid public-calendar-weekdays">
-                {["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day => <span key={day}>{day}</span>)}
+              <div className="public-booking-navigation">
+                <button type="button" className="public-booking-home-cancel" onClick={() => setBookingStep(1)}>Volver</button>
+                <button type="button" className="public-booking-submit" onClick={() => setBookingStep(3)}>Ver horarios</button>
               </div>
-              <div className="public-calendar-grid">
-                {calendarCells.map(cell => {
-                  const disabled = !cell.inMonth || cell.date < minDate || cell.date > maxDate;
-                  return <button type="button" key={cell.date} disabled={disabled} className={(date === cell.date ? "selected " : "") + (!cell.inMonth ? "outside-month" : "")} onClick={() => { setDate(cell.date); setSelectedTime(""); setError(""); }}>{cell.day}</button>;
-                })}
-              </div>
-              <p className="public-calendar-hint">Elegí un día disponible para consultar los horarios.</p>
-            </div>
-            {loadingSlots ? <p className="public-booking-loading">Buscando horarios disponibles…</p> : uniqueTimes.length === 0 ? <p className="public-booking-empty">No hay horarios disponibles para esta fecha. Probá con otro día.</p> : (
-              <div className="public-slot-grid">
-                {uniqueTimes.map(time => <button type="button" key={time} className={selectedTime === time ? "selected" : ""} onClick={() => setSelectedTime(time)}>{time}</button>)}
-              </div>
-            )}
+            </>}
 
-            <div className="public-booking-step"><span>{profile.team_mode === "team" && profile.staff.length > 0 ? "4" : "3"}</span><div><h2>Tus datos</h2><p>El negocio los utilizará para comunicarse contigo.</p></div></div>
-            <label className="public-booking-field">Nombre y apellido<input value={customerName} onChange={event => setCustomerName(event.target.value)} maxLength={120} required placeholder="Tu nombre" /></label>
-            <label className="public-booking-field">WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={40} required placeholder="Ej. +598 99 123 456" /><small>Usaremos este número para comunicarnos sobre tu reserva y enviarte avisos.</small></label>
-            <label className="public-booking-field">Correo electrónico (opcional)<input type="email" value={customerEmail} onChange={event => setCustomerEmail(event.target.value)} maxLength={160} placeholder="tu@correo.com" /></label>
-            <label className="public-booking-field">Mensaje (opcional)<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} rows={3} maxLength={500} placeholder="Información adicional" /></label>
-            {error && <p className="public-booking-error">{error}</p>}
-            <button className="public-booking-submit" type="submit" disabled={saving || !selectedTime || !selectedService}>{saving ? "Enviando solicitud…" : "Solicitar reserva"}</button>
+            {bookingStep === 3 && <>
+              <div className="public-booking-step"><span>3</span><div><h2>Elegí un horario</h2><p>{new Intl.DateTimeFormat("es-UY",{weekday:"long",day:"numeric",month:"long"}).format(new Date(date+"T12:00:00"))}. Horarios disponibles para el servicio seleccionado.</p></div></div>
+              {loadingSlots ? <p className="public-booking-loading">Buscando horarios disponibles…</p> : uniqueTimes.length === 0 ? <p className="public-booking-empty">No hay horarios disponibles para esta fecha. Volvé al calendario y probá otro día.</p> : (
+                <div className="public-slot-grid">
+                  {uniqueTimes.map(time => <button type="button" key={time} className={selectedTime === time ? "selected" : ""} onClick={() => setSelectedTime(time)}>{time}</button>)}
+                </div>
+              )}
+              <div className="public-booking-navigation">
+                <button type="button" className="public-booking-home-cancel" onClick={() => setBookingStep(2)}>Volver al calendario</button>
+                <button type="button" className="public-booking-submit" disabled={!selectedTime || loadingSlots} onClick={() => setBookingStep(4)}>Continuar</button>
+              </div>
+            </>}
+
+            {bookingStep === 4 && <>
+              <div className="public-booking-step"><span>4</span><div><h2>Tus datos</h2><p>Revisá la información y completá tus datos para solicitar la reserva.</p></div></div>
+              <div className="public-booking-summary">
+                <strong>{selectedService?.name}</strong>
+                <span>{new Intl.DateTimeFormat("es-UY",{weekday:"long",day:"numeric",month:"long"}).format(new Date(date+"T12:00:00"))} · {selectedTime}</span>
+                {profile.team_mode === "team" && staffId && <span>{profile.staff.find(person => person.id === staffId)?.full_name}</span>}
+              </div>
+              <label className="public-booking-field">Nombre y apellido<input value={customerName} onChange={event => setCustomerName(event.target.value)} maxLength={120} required placeholder="Tu nombre" /></label>
+              <label className="public-booking-field">WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={40} required placeholder="Ej. +598 99 123 456" /><small>Usaremos este número para comunicarnos sobre tu reserva y enviarte avisos.</small></label>
+              <label className="public-booking-field">Correo electrónico (opcional)<input type="email" value={customerEmail} onChange={event => setCustomerEmail(event.target.value)} maxLength={160} placeholder="tu@correo.com" /></label>
+              <label className="public-booking-field">Mensaje (opcional)<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} rows={3} maxLength={500} placeholder="Información adicional" /></label>
+              {error && <p className="public-booking-error">{error}</p>}
+              <div className="public-booking-navigation">
+                <button type="button" className="public-booking-home-cancel" onClick={() => setBookingStep(3)}>Volver</button>
+                <button className="public-booking-submit" type="submit" disabled={saving || !selectedTime || !selectedService || !customerName.trim() || !customerPhone.trim()}>{saving ? "Enviando solicitud…" : "Confirmar reserva"}</button>
+              </div>
+            </>}
             <p className="public-booking-disclaimer">Tu turno quedará pendiente hasta que el negocio lo confirme.</p>
           </form>
         ) : null}
