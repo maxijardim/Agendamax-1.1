@@ -39,6 +39,7 @@ type Payment = {
   reference: string | null;
   created_at: string;
 };
+type Announcement = { id: string; title: string; body: string; announcement_type: "update" | "maintenance" | "important"; is_published: boolean; published_at: string | null; created_at: string };
 type BillingSettings = {
   monthly_price: number;
   annual_price: number;
@@ -61,6 +62,11 @@ export default function SuperadminPage() {
   const [message, setMessage] = useState("");
   const [billing, setBilling] = useState<BillingSettings>({ monthly_price: 0, annual_price: 0, currency_code: "UYU", trial_days: 10 });
   const [savingBilling, setSavingBilling] = useState(false);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementBody, setAnnouncementBody] = useState("");
+  const [announcementType, setAnnouncementType] = useState<Announcement["announcement_type"]>("update");
+  const [savingAnnouncement, setSavingAnnouncement] = useState(false);
 
   const load = useCallback(async (supabase: SupabaseClient) => {
     setLoading(true);
@@ -76,15 +82,16 @@ export default function SuperadminPage() {
       setLoading(false);
       return;
     }
-    const [businessResult, accessResult, settingsResult, detailsResult, paymentsResult] = await Promise.all([
+    const [businessResult, accessResult, settingsResult, detailsResult, paymentsResult, announcementsResult] = await Promise.all([
       supabase.from("businesses").select("id,name,email,category,plan_code,subscription_status,created_at").order("created_at", { ascending: false }),
       supabase.from("business_access_control").select("business_id,access_mode,access_status,plan_code,admin_note"),
       supabase.from("subscription_settings").select("monthly_price,annual_price,currency_code,trial_days").eq("id", 1).maybeSingle(),
       supabase.from("business_subscription_details").select("business_id,trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status,admin_note"),
-      supabase.from("subscription_payments").select("id,business_id,amount,currency_code,payment_status,payment_method,paid_at,reference,created_at").order("created_at", { ascending: false })
+      supabase.from("subscription_payments").select("id,business_id,amount,currency_code,payment_status,payment_method,paid_at,reference,created_at").order("created_at", { ascending: false }),
+      supabase.from("platform_announcements").select("id,title,body,announcement_type,is_published,published_at,created_at").order("created_at", { ascending: false }).limit(30)
     ]);
-    if (businessResult.error || accessResult.error || settingsResult.error || detailsResult.error || paymentsResult.error) {
-      setError("No pudimos cargar la administración: " + (businessResult.error?.message || accessResult.error?.message || settingsResult.error?.message || detailsResult.error?.message || paymentsResult.error?.message));
+    if (businessResult.error || accessResult.error || settingsResult.error || detailsResult.error || paymentsResult.error || announcementsResult.error) {
+      setError("No pudimos cargar la administración: " + (businessResult.error?.message || accessResult.error?.message || settingsResult.error?.message || detailsResult.error?.message || paymentsResult.error?.message || announcementsResult.error?.message));
       setLoading(false);
       return;
     }
@@ -110,6 +117,7 @@ export default function SuperadminPage() {
       paymentMap[p.business_id] = [...(paymentMap[p.business_id] || []), p];
     });
     setPayments(paymentMap);
+    setAnnouncements((announcementsResult.data || []) as Announcement[]);
     if (settingsResult.data) setBilling({
       monthly_price: Number(settingsResult.data.monthly_price || 0),
       annual_price: Number(settingsResult.data.annual_price || 0),
@@ -241,6 +249,26 @@ export default function SuperadminPage() {
     setSavingPayment("");
   }
 
+  async function publishAnnouncement() {
+    if (!client) return;
+    const title = announcementTitle.trim();
+    const body = announcementBody.trim();
+    if (!title || !body) { setError("Completá el título y el contenido de la novedad."); return; }
+    setSavingAnnouncement(true); setError(""); setMessage("");
+    const { data: auth } = await client.auth.getUser();
+    const { data, error: insertError } = await client.from("platform_announcements").insert({
+      title, body, announcement_type: announcementType, is_published: true,
+      published_at: new Date().toISOString(), created_by: auth.user?.id || null
+    }).select("id,title,body,announcement_type,is_published,published_at,created_at").single();
+    if (insertError) setError("No se pudo publicar la novedad: " + insertError.message);
+    else {
+      setAnnouncements(current => [data as Announcement, ...current]);
+      setAnnouncementTitle(""); setAnnouncementBody("");
+      setMessage("Novedad publicada. Ya aparece en los paneles de los negocios.");
+    }
+    setSavingAnnouncement(false);
+  }
+
   async function saveBilling() {
     if (!client) return;
     setSavingBilling(true); setError(""); setMessage("");
@@ -277,6 +305,30 @@ export default function SuperadminPage() {
           {message && <p role="status" style={{ background: "#e9f7ef", padding: 12, borderRadius: 10 }}>{message}</p>}
           {error && <p role="alert" style={{ background: "#fff1f0", padding: 12, borderRadius: 10 }}>{error}</p>}
           <section style={{ background: "white", border: "1px solid #e4e7ec", borderRadius: 16, padding: 18, marginBottom: 18 }}>
+            <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>Novedades y actualizaciones</h2>
+            <p style={{ margin: "0 0 14px", color: "#667085", fontSize: 13 }}>Publicá avisos que aparecerán en el centro de notificaciones de todos los negocios.</p>
+            <div style={{ display: "grid", gap: 10 }}>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Título
+                <input value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} maxLength={100} placeholder="Ej. Nueva función disponible" style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Mensaje
+                <textarea value={announcementBody} onChange={e => setAnnouncementBody(e.target.value)} rows={4} maxLength={1500} placeholder="Contá qué cambió o qué deben saber los negocios." style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9, resize: "vertical" }} />
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Tipo de aviso
+                <select value={announcementType} onChange={e => setAnnouncementType(e.target.value as Announcement["announcement_type"])} style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9, background: "white" }}>
+                  <option value="update">Actualización</option><option value="maintenance">Mantenimiento</option><option value="important">Importante</option>
+                </select>
+              </label>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}><button onClick={() => void publishAnnouncement()} disabled={savingAnnouncement} style={{ border: 0, borderRadius: 10, padding: "11px 16px", background: "#16845c", color: "white", fontWeight: 700 }}>{savingAnnouncement ? "Publicando…" : "Publicar novedad"}</button></div>
+            </div>
+            <div style={{ borderTop: "1px solid #eaecf0", marginTop: 16, paddingTop: 12 }}>
+              <strong style={{ fontSize: 14 }}>Últimas publicaciones</strong>
+              {announcements.length ? announcements.map(item => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 0", borderBottom: "1px solid #f0f1f3", fontSize: 13 }}>
+                <span><strong>{item.title}</strong><br /><small style={{ color: "#667085" }}>{item.announcement_type === "important" ? "Importante" : item.announcement_type === "maintenance" ? "Mantenimiento" : "Actualización"} · {new Date(item.published_at || item.created_at).toLocaleDateString("es-UY")}</small></span>
+                <span style={{ color: item.is_published ? "#16845c" : "#b42318", fontWeight: 700 }}>{item.is_published ? "Publicada" : "Borrador"}</span>
+              </div>) : <p style={{ color: "#667085", fontSize: 12 }}>Todavía no hay novedades.</p>}
+            </div>
+            <div style={{ height: 1, background: "#eaecf0", margin: "18px 0" }} />
             <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>Planes y suscripciones</h2>
             <p style={{ margin: "0 0 16px", color: "#667085", fontSize: 13 }}>Configurá los precios de referencia y la duración del período de prueba. Todavía no se realizan cobros automáticos.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
