@@ -164,17 +164,20 @@ export default function SuperadminPage() {
   function changeSubscription(id: string, patch: Partial<SubscriptionDetail>) {
     setSubscriptions(current => ({
       ...current,
-      [id]: {
-        trial_started_at: "",
-        trial_ends_at: "",
-        subscription_started_at: "",
-        subscription_ends_at: "",
-        payment_status: "pending",
-        admin_note: "",
-        ...(current[id] || {}),
-        ...patch,
-        business_id: id
-      }
+      [id]: Object.assign(
+        {
+          business_id: id,
+          trial_started_at: "",
+          trial_ends_at: "",
+          subscription_started_at: "",
+          subscription_ends_at: "",
+          payment_status: "pending" as const,
+          admin_note: ""
+        },
+        current[id] || {},
+        patch,
+        { business_id: id }
+      )
     }));
   }
 
