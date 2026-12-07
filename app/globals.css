@@ -812,3 +812,19 @@ footer {
 .public-booking-form>.public-booking-home-cancel{margin-top:10px}
 .public-booking-success strong{overflow-wrap:anywhere}
 @media(max-width:600px){.public-booking-home-actions{padding-left:18px;padding-right:18px}}
+
+
+/* Calendario mensual de reservas públicas */
+.public-calendar{margin:14px 0 18px;padding:14px;border:1px solid #dfe9e2;border-radius:14px;background:#fff}
+.public-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;text-transform:capitalize}
+.public-calendar-toolbar strong{color:#244333;font-size:15px}
+.public-calendar-toolbar button{width:36px;height:36px;border:1px solid #dce8df;border-radius:9px;background:#fff;color:var(--public-primary,#16845c);font-size:24px;line-height:1;cursor:pointer}
+.public-calendar-toolbar button:disabled{opacity:.3;cursor:not-allowed}
+.public-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.public-calendar-weekdays{margin-bottom:7px}
+.public-calendar-weekdays span{text-align:center;color:#829087;font-size:11px;font-weight:700;padding:6px 0}
+.public-calendar-grid:not(.public-calendar-weekdays) button{aspect-ratio:1;border:1px solid transparent;border-radius:9px;background:#f5f8f6;color:#31523e;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.public-calendar-grid:not(.public-calendar-weekdays) button:hover:not(:disabled){border-color:var(--public-primary,#16845c)}
+.public-calendar-grid:not(.public-calendar-weekdays) button.selected{background:var(--public-primary,#16845c);color:#fff}
+.public-calendar-grid:not(.public-calendar-weekdays) button:disabled{background:transparent;color:#c4cec7;cursor:not-allowed}
+.public-calendar-hint{margin:12px 0 0;color:#829087;font-size:11px;text-align:center}
