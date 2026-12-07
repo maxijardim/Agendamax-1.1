@@ -802,3 +802,13 @@ footer {
 .appearance-preview.theme-visual .appearance-preview-content{border-radius:18px}
 @media(max-width:900px){.appearance-layout{grid-template-columns:1fr}.appearance-preview-wrap{position:static}}
 @media(max-width:560px){.appearance-style-options{grid-template-columns:1fr}.appearance-style-options button{min-height:0}.appearance-color-grid{grid-template-columns:1fr}.appearance-upload-grid{grid-template-columns:1fr}.public-profile-actions{flex-direction:column;align-items:stretch}}
+
+
+/* Página pública: portada y cancelación de reservas */
+.public-booking-home-actions{display:grid;gap:12px;padding:8px 28px 28px}
+.public-booking-home-actions button,.public-booking-home-cancel{width:100%;min-height:48px;padding:12px 18px;border:1px solid var(--public-primary,#16845c);border-radius:10px;background:#fff;color:var(--public-primary,#16845c);font:inherit;font-weight:700;cursor:pointer}
+.public-booking-home-actions .public-booking-submit{background:var(--public-primary,#16845c);color:#fff}
+.public-booking-home-cancel:hover{background:var(--public-secondary,#e5f3eb)}
+.public-booking-form>.public-booking-home-cancel{margin-top:10px}
+.public-booking-success strong{overflow-wrap:anywhere}
+@media(max-width:600px){.public-booking-home-actions{padding-left:18px;padding-right:18px}}
