@@ -222,7 +222,7 @@ export default function PublicBookingPage() {
 
         {pageMode === "home" && (
           <div className="public-booking-home-actions">
-            <button type="button" className="public-booking-submit" onClick={() => { setPageMode("booking"); setSuccess(""); setError(""); }}>Agendar</button>
+            <button type="button" className="public-booking-submit" onClick={() => { setBookingStep(1); setPageMode("booking"); setSuccess(""); setError(""); }}>Agendar</button>
             <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("cancel"); setSuccess(""); setError(""); }}>Cancelar agenda</button>
           </div>
         )}
@@ -256,7 +256,7 @@ export default function PublicBookingPage() {
             {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong></p>}
             <p>Guardá estos dos códigos. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
             <p>El negocio se comunicará contigo para confirmar el turno.</p>
-            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setCancellationCode(""); setPageMode("home"); }}>Volver al inicio</button>
+            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setCancellationCode(""); setBookingStep(1); setPageMode("home"); }}>Volver al inicio</button>
           </div>
         ) : pageMode === "booking" && profile.services.length === 0 ? (
           <div className="public-booking-empty">Este negocio todavía no tiene servicios disponibles para reservar.</div>
