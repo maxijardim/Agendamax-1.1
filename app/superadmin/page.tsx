@@ -19,6 +19,26 @@ type Access = {
   plan_code: "monthly" | "annual";
   admin_note: string | null;
 };
+type SubscriptionDetail = {
+  business_id: string;
+  trial_started_at: string;
+  trial_ends_at: string;
+  subscription_started_at: string;
+  subscription_ends_at: string;
+  payment_status: "pending" | "paid" | "overdue" | "not_required";
+  admin_note: string;
+};
+type Payment = {
+  id: string;
+  business_id: string;
+  amount: number;
+  currency_code: "UYU" | "USD" | "EUR";
+  payment_status: "pending" | "paid" | "failed" | "refunded";
+  payment_method: "cash" | "bank_transfer" | "mercado_pago" | "other";
+  paid_at: string | null;
+  reference: string | null;
+  created_at: string;
+};
 type BillingSettings = {
   monthly_price: number;
   annual_price: number;
@@ -30,6 +50,11 @@ export default function SuperadminPage() {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [access, setAccess] = useState<Record<string, Access>>({});
+  const [subscriptions, setSubscriptions] = useState<Record<string, SubscriptionDetail>>({});
+  const [payments, setPayments] = useState<Record<string, Payment[]>>({});
+  const [paymentDrafts, setPaymentDrafts] = useState<Record<string, { amount: string; method: Payment["payment_method"]; reference: string }>>({});
+  const [savingSubscription, setSavingSubscription] = useState("");
+  const [savingPayment, setSavingPayment] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
@@ -51,13 +76,15 @@ export default function SuperadminPage() {
       setLoading(false);
       return;
     }
-    const [businessResult, accessResult, settingsResult] = await Promise.all([
+    const [businessResult, accessResult, settingsResult, detailsResult, paymentsResult] = await Promise.all([
       supabase.from("businesses").select("id,name,email,category,plan_code,subscription_status,created_at").order("created_at", { ascending: false }),
       supabase.from("business_access_control").select("business_id,access_mode,access_status,plan_code,admin_note"),
-      supabase.from("subscription_settings").select("monthly_price,annual_price,currency_code,trial_days").eq("id", 1).maybeSingle()
+      supabase.from("subscription_settings").select("monthly_price,annual_price,currency_code,trial_days").eq("id", 1).maybeSingle(),
+      supabase.from("business_subscription_details").select("business_id,trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status,admin_note"),
+      supabase.from("subscription_payments").select("id,business_id,amount,currency_code,payment_status,payment_method,paid_at,reference,created_at").order("created_at", { ascending: false })
     ]);
-    if (businessResult.error || accessResult.error || settingsResult.error) {
-      setError("No pudimos cargar la administración: " + (businessResult.error?.message || accessResult.error?.message || settingsResult.error?.message));
+    if (businessResult.error || accessResult.error || settingsResult.error || detailsResult.error || paymentsResult.error) {
+      setError("No pudimos cargar la administración: " + (businessResult.error?.message || accessResult.error?.message || settingsResult.error?.message || detailsResult.error?.message || paymentsResult.error?.message));
       setLoading(false);
       return;
     }
@@ -65,6 +92,24 @@ export default function SuperadminPage() {
     const map: Record<string, Access> = {};
     (accessResult.data || []).forEach((item: Access) => { map[item.business_id] = item; });
     setAccess(map);
+    const detailMap: Record<string, SubscriptionDetail> = {};
+    (detailsResult.data || []).forEach((d: any) => {
+      detailMap[d.business_id] = {
+        business_id: d.business_id,
+        trial_started_at: d.trial_started_at ? d.trial_started_at.slice(0, 10) : "",
+        trial_ends_at: d.trial_ends_at ? d.trial_ends_at.slice(0, 10) : "",
+        subscription_started_at: d.subscription_started_at ? d.subscription_started_at.slice(0, 10) : "",
+        subscription_ends_at: d.subscription_ends_at ? d.subscription_ends_at.slice(0, 10) : "",
+        payment_status: d.payment_status,
+        admin_note: d.admin_note || ""
+      };
+    });
+    setSubscriptions(detailMap);
+    const paymentMap: Record<string, Payment[]> = {};
+    (paymentsResult.data || []).forEach((p: Payment) => {
+      paymentMap[p.business_id] = [...(paymentMap[p.business_id] || []), p];
+    });
+    setPayments(paymentMap);
     if (settingsResult.data) setBilling({
       monthly_price: Number(settingsResult.data.monthly_price || 0),
       annual_price: Number(settingsResult.data.annual_price || 0),
@@ -114,6 +159,83 @@ export default function SuperadminPage() {
     if (saveError) setError("No se pudo guardar: " + saveError.message);
     else setMessage("Configuración guardada para " + (businesses.find(b => b.id === id)?.name || "el negocio") + ".");
     setSaving("");
+  }
+
+  function changeSubscription(id: string, patch: Partial<SubscriptionDetail>) {
+    setSubscriptions(current => ({
+      ...current,
+      [id]: {
+        business_id: id,
+        trial_started_at: "",
+        trial_ends_at: "",
+        subscription_started_at: "",
+        subscription_ends_at: "",
+        payment_status: "pending",
+        admin_note: "",
+        ...(current[id] || {}),
+        ...patch
+      }
+    }));
+  }
+
+  async function saveSubscription(id: string) {
+    if (!client) return;
+    const value = subscriptions[id] || {
+      business_id: id, trial_started_at: "", trial_ends_at: "",
+      subscription_started_at: "", subscription_ends_at: "",
+      payment_status: "pending" as const, admin_note: ""
+    };
+    setSavingSubscription(id); setError(""); setMessage("");
+    const { data: auth } = await client.auth.getUser();
+    const toIso = (date: string) => date ? new Date(date + "T12:00:00").toISOString() : null;
+    const { error: saveError } = await client.from("business_subscription_details").upsert({
+      business_id: id,
+      trial_started_at: toIso(value.trial_started_at),
+      trial_ends_at: toIso(value.trial_ends_at),
+      subscription_started_at: toIso(value.subscription_started_at),
+      subscription_ends_at: toIso(value.subscription_ends_at),
+      payment_status: value.payment_status,
+      admin_note: value.admin_note,
+      updated_by: auth.user?.id || null,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "business_id" });
+    if (saveError) setError("No se pudo guardar la suscripción: " + saveError.message);
+    else setMessage("Suscripción actualizada para " + (businesses.find(b => b.id === id)?.name || "el negocio") + ".");
+    setSavingSubscription("");
+  }
+
+  async function recordPayment(id: string) {
+    if (!client) return;
+    const draft = paymentDrafts[id] || { amount: "", method: "other" as const, reference: "" };
+    const amount = Number(draft.amount);
+    if (!draft.amount || !Number.isFinite(amount) || amount <= 0) {
+      setError("Ingresá un importe de pago válido.");
+      return;
+    }
+    setSavingPayment(id); setError(""); setMessage("");
+    const { data: auth } = await client.auth.getUser();
+    const { data, error: paymentError } = await client.from("subscription_payments").insert({
+      business_id: id,
+      amount,
+      currency_code: billing.currency_code,
+      payment_status: "paid",
+      payment_method: draft.method,
+      paid_at: new Date().toISOString(),
+      reference: draft.reference.trim() || null,
+      recorded_by: auth.user?.id || null
+    }).select("id,business_id,amount,currency_code,payment_status,payment_method,paid_at,reference,created_at").single();
+    if (paymentError) setError("No se pudo registrar el pago: " + paymentError.message);
+    else {
+      setPayments(current => ({ ...current, [id]: [data as Payment, ...(current[id] || [])] }));
+      changeSubscription(id, { payment_status: "paid" });
+      await client.from("business_subscription_details").upsert({
+        business_id: id, payment_status: "paid", last_payment_at: new Date().toISOString(),
+        updated_by: auth.user?.id || null, updated_at: new Date().toISOString()
+      }, { onConflict: "business_id" });
+      setPaymentDrafts(current => ({ ...current, [id]: { amount: "", method: "other", reference: "" } }));
+      setMessage("Pago registrado para " + (businesses.find(b => b.id === id)?.name || "el negocio") + ".");
+    }
+    setSavingPayment("");
   }
 
   async function saveBilling() {
@@ -189,6 +311,36 @@ export default function SuperadminPage() {
                 </div>
                 <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600, marginTop: 12 }}>Nota administrativa (opcional)<input value={item.admin_note || ""} onChange={e => change(business.id, { admin_note: e.target.value })} placeholder="Ej. cortesía comercial hasta diciembre" style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9 }} /></label>
                 <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}><button onClick={() => void save(business.id)} disabled={saving === business.id} style={{ border: 0, borderRadius: 10, padding: "11px 16px", background: "#16845c", color: "white", fontWeight: 700 }}>{saving === business.id ? "Guardando…" : "Guardar cambios"}</button></div>
+                <section style={{ borderTop: "1px solid #eaecf0", marginTop: 18, paddingTop: 16 }}>
+                  <h3 style={{ margin: "0 0 12px", fontSize: 17 }}>Seguimiento de suscripción</h3>
+                  {(() => {
+                    const sub = subscriptions[business.id] || { business_id: business.id, trial_started_at: "", trial_ends_at: "", subscription_started_at: "", subscription_ends_at: "", payment_status: "pending" as const, admin_note: "" };
+                    const fieldStyle = { padding: 10, border: "1px solid #d0d5dd", borderRadius: 9, minWidth: 0, width: "100%" };
+                    const labelStyle = { display: "grid", gap: 6, fontSize: 12, fontWeight: 600 as const };
+                    return <>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10 }}>
+                        <label style={labelStyle}>Inicio de prueba<input type="date" value={sub.trial_started_at} onChange={e => changeSubscription(business.id, { trial_started_at: e.target.value })} style={fieldStyle} /></label>
+                        <label style={labelStyle}>Fin de prueba<input type="date" value={sub.trial_ends_at} onChange={e => changeSubscription(business.id, { trial_ends_at: e.target.value })} style={fieldStyle} /></label>
+                        <label style={labelStyle}>Inicio del plan<input type="date" value={sub.subscription_started_at} onChange={e => changeSubscription(business.id, { subscription_started_at: e.target.value })} style={fieldStyle} /></label>
+                        <label style={labelStyle}>Vencimiento del plan<input type="date" value={sub.subscription_ends_at} onChange={e => changeSubscription(business.id, { subscription_ends_at: e.target.value })} style={fieldStyle} /></label>
+                        <label style={labelStyle}>Estado del pago<select value={sub.payment_status} onChange={e => changeSubscription(business.id, { payment_status: e.target.value as SubscriptionDetail["payment_status"] })} style={fieldStyle}><option value="pending">Pendiente</option><option value="paid">Al día</option><option value="overdue">Vencido</option><option value="not_required">No requiere pago</option></select></label>
+                      </div>
+                      <label style={{ ...labelStyle, marginTop: 10 }}>Nota de suscripción<input value={sub.admin_note} onChange={e => changeSubscription(business.id, { admin_note: e.target.value })} placeholder="Observaciones sobre el plan o vencimiento" style={fieldStyle} /></label>
+                      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}><button onClick={() => void saveSubscription(business.id)} disabled={savingSubscription === business.id} style={{ border: 0, borderRadius: 9, padding: "10px 14px", background: "#344054", color: "white", fontWeight: 700 }}>{savingSubscription === business.id ? "Guardando…" : "Guardar suscripción"}</button></div>
+                      <div style={{ borderTop: "1px solid #eaecf0", marginTop: 16, paddingTop: 14 }}>
+                        <h4 style={{ margin: "0 0 10px", fontSize: 14 }}>Registrar un pago manual</h4>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(135px,1fr))", gap: 9 }}>
+                          <label style={labelStyle}>Importe<input type="number" min="0.01" step="0.01" value={paymentDrafts[business.id]?.amount || ""} onChange={e => setPaymentDrafts(v => ({ ...v, [business.id]: { amount: e.target.value, method: v[business.id]?.method || "other", reference: v[business.id]?.reference || "" } }))} placeholder="Ej. 640" style={fieldStyle} /></label>
+                          <label style={labelStyle}>Medio<select value={paymentDrafts[business.id]?.method || "other"} onChange={e => setPaymentDrafts(v => ({ ...v, [business.id]: { amount: v[business.id]?.amount || "", method: e.target.value as Payment["payment_method"], reference: v[business.id]?.reference || "" } }))} style={fieldStyle}><option value="cash">Efectivo</option><option value="bank_transfer">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="other">Otro</option></select></label>
+                          <label style={labelStyle}>Referencia<input value={paymentDrafts[business.id]?.reference || ""} onChange={e => setPaymentDrafts(v => ({ ...v, [business.id]: { amount: v[business.id]?.amount || "", method: v[business.id]?.method || "other", reference: e.target.value } }))} placeholder="Opcional" style={fieldStyle} /></label>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}><button onClick={() => void recordPayment(business.id)} disabled={savingPayment === business.id} style={{ border: 0, borderRadius: 9, padding: "10px 14px", background: "#16845c", color: "white", fontWeight: 700 }}>{savingPayment === business.id ? "Registrando…" : "Registrar pago"}</button></div>
+                        <h4 style={{ margin: "16px 0 8px", fontSize: 14 }}>Historial de pagos</h4>
+                        {(payments[business.id] || []).length ? (payments[business.id] || []).map(p => <div key={p.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderTop: "1px solid #f0f1f3", padding: "9px 0", fontSize: 12 }}><span>{p.paid_at ? new Date(p.paid_at).toLocaleDateString("es-UY") : new Date(p.created_at).toLocaleDateString("es-UY")} · {p.payment_method === "cash" ? "Efectivo" : p.payment_method === "bank_transfer" ? "Transferencia" : p.payment_method === "mercado_pago" ? "Mercado Pago" : "Otro"}{p.reference ? " · " + p.reference : ""}</span><strong>{p.amount.toLocaleString("es-UY", { style: "currency", currency: p.currency_code })}</strong></div>) : <p style={{ color: "#667085", fontSize: 12, margin: 0 }}>Todavía no hay pagos registrados.</p>}
+                      </div>
+                    </>;
+                  })()}
+                </section>
               </article>;
             })}
             {!businesses.length && <p>No hay negocios registrados todavía.</p>}
