@@ -8,6 +8,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 type Appearance = {
   theme_style: "minimal" | "classic" | "visual";
   font_family: "modern" | "elegant" | "rounded" | "classic" | "system" | "mono";
+  logo_position: "left" | "center" | "right";
   primary_color: string;
   secondary_color: string;
   background_color: string;
@@ -18,7 +19,7 @@ type Appearance = {
   description: string;
 };
 const defaults: Appearance = {
-  theme_style: "classic", font_family: "modern", primary_color: "#16845c", secondary_color: "#e5f3eb",
+  theme_style: "classic", font_family: "modern", logo_position: "center", primary_color: "#16845c", secondary_color: "#e5f3eb",
   background_color: "#f2f7f4", logo_url: "", cover_url: "", display_name: "Mi negocio",
   category: "Servicios", description: ""
 };
@@ -50,12 +51,13 @@ export default function PublicAppearancePage() {
       if (businessError || !business) { setError(businessError?.message || "No encontramos tu negocio."); setLoading(false); return; }
       setBusinessId(business.id); setBusinessName(business.name);
       const { data: profile, error: profileError } = await supabase.from("business_public_profiles")
-        .select("theme_style,font_family,primary_color,secondary_color,background_color,logo_url,cover_url,display_name,category,description")
+        .select("theme_style,font_family,logo_position,primary_color,secondary_color,background_color,logo_url,cover_url,display_name,category,description")
         .eq("business_id", business.id).maybeSingle();
       if (profileError) setError("No pudimos cargar la apariencia: " + profileError.message);
       else if (profile) setAppearance({
         theme_style: profile.theme_style || "classic",
         font_family: profile.font_family || "modern",
+        logo_position: profile.logo_position || "center",
         primary_color: profile.primary_color || defaults.primary_color,
         secondary_color: profile.secondary_color || defaults.secondary_color,
         background_color: profile.background_color || defaults.background_color,
@@ -101,6 +103,7 @@ export default function PublicAppearancePage() {
     const { error: saveError } = await client.from("business_public_profiles").update({
       theme_style: appearance.theme_style,
       font_family: appearance.font_family,
+      logo_position: appearance.logo_position,
       primary_color: appearance.primary_color,
       secondary_color: appearance.secondary_color,
       background_color: appearance.background_color,
@@ -143,7 +146,7 @@ export default function PublicAppearancePage() {
       <section className="dashboard-main">
         <header className="dashboard-topbar"><div><span className="topbar-caption">CONFIGURACIÓN DEL ESPACIO PÚBLICO</span><strong>{businessName}</strong></div><div className="user-avatar">A</div></header>
         <div className="dashboard-content">
-          <div className="welcome-row"><div><span className="welcome-kicker">IDENTIDAD DEL NEGOCIO</span><h1>Apariencia pública</h1><p>Personalizá el diseño de tu página de reservas. El panel privado no cambia.</p></div><Link className="secondary-action" href="/panel">Volver al panel</Link></div>
+          <div className="welcome-row"><div><span className="welcome-kicker">IDENTIDAD DEL NEGOCIO</span><h1>Apariencia pública</h1><p>Creá una identidad visual profesional para cualquier rubro: servicios, salud, belleza, deporte, comercios y más.</p></div><Link className="secondary-action" href="/panel">Volver al panel</Link></div>
           {loading ? <div className="dashboard-message">Cargando configuración…</div> : <>
             <div className="appearance-layout">
               <section className="appearance-settings">
@@ -169,6 +172,15 @@ export default function PublicAppearancePage() {
                       <option value="mono">Técnica — Courier New</option>
                     </select>
                   </label>
+                </div>
+                <div className="appearance-card">
+                  <h2>Ubicación del logo</h2>
+                  <p>El dueño del negocio decide cómo se presenta su marca en la portada pública.</p>
+                  <div className="appearance-style-options appearance-logo-options">
+                    <button type="button" className={appearance.logo_position === "left" ? "selected" : ""} onClick={() => change("logo_position", "left")}><strong>Izquierda</strong><small>Logo alineado a la izquierda.</small></button>
+                    <button type="button" className={appearance.logo_position === "center" ? "selected" : ""} onClick={() => change("logo_position", "center")}><strong>Centro</strong><small>Logo centrado y protagonista.</small></button>
+                    <button type="button" className={appearance.logo_position === "right" ? "selected" : ""} onClick={() => change("logo_position", "right")}><strong>Derecha</strong><small>Logo alineado a la derecha.</small></button>
+                  </div>
                 </div>
                 <div className="appearance-card">
                   <h2>Colores</h2>
@@ -197,7 +209,7 @@ export default function PublicAppearancePage() {
                 <div className="appearance-preview-heading"><h2>Vista previa</h2><span>Ejemplo aproximado</span></div>
                 <div className={"appearance-preview theme-" + appearance.theme_style} style={previewStyle}>
                   {appearance.cover_url && <img className="appearance-preview-cover" src={appearance.cover_url} alt="Portada de vista previa" />}
-                  <div className="appearance-preview-brand">{appearance.logo_url ? <img src={appearance.logo_url} alt="Logo" /> : <span>A</span>}<strong>{appearance.display_name}</strong></div>
+                  <div className={"appearance-preview-brand logo-" + appearance.logo_position}>{appearance.logo_url ? <img src={appearance.logo_url} alt="Logo" /> : <span>A</span>}<strong>{appearance.display_name}</strong></div>
                   <div className="appearance-preview-content"><small>{appearance.category}</small><h3>{appearance.display_name}</h3><p>{appearance.description || "Una breve presentación de tu negocio aparecerá aquí."}</p><div className="appearance-preview-service"><strong>Servicio de ejemplo</strong><span>$ 1.200</span></div><button type="button">Solicitar reserva</button></div>
                 </div>
               </section>
