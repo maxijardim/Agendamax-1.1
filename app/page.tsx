@@ -41,9 +41,6 @@ export default function Home() {
             <a href="/ingresar" className="secondary-button">
               Ya tengo una cuenta
             </a>
-            <a href="/superadmin" className="secondary-button">
-              Acceso superadministrador
-            </a>
             <a href="#reservar" className="secondary-button">
               Ya tengo el enlace de mi negocio
             </a>
@@ -104,6 +101,7 @@ export default function Home() {
 
       <footer>
         AgendaMax © 2026 · Tu tiempo, organizado.
+        <a href="/superadmin" className="superadmin-entry">Administración</a>
       </footer>
     </main>
   );
