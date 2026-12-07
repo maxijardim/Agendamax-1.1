@@ -828,3 +828,12 @@ footer {
 .public-calendar-grid:not(.public-calendar-weekdays) button.selected{background:var(--public-primary,#16845c);color:#fff}
 .public-calendar-grid:not(.public-calendar-weekdays) button:disabled{background:transparent;color:#c4cec7;cursor:not-allowed}
 .public-calendar-hint{margin:12px 0 0;color:#829087;font-size:11px;text-align:center}
+
+
+/* Navegación y resumen del flujo por pasos */
+.public-booking-navigation{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;margin-top:20px}
+.public-booking-navigation button{margin-top:0}
+.public-booking-summary{display:grid;gap:6px;margin:14px 0 18px;padding:14px;border:1px solid #dcebe1;border-radius:11px;background:var(--public-secondary,#f1faf4);color:#31523e;font-size:13px}
+.public-booking-summary strong{color:var(--public-primary,#176b49);font-size:15px}
+.public-booking-summary span{text-transform:capitalize}
+@media(max-width:420px){.public-booking-navigation{grid-template-columns:1fr}.public-booking-navigation button{width:100%}}
