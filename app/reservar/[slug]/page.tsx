@@ -159,7 +159,7 @@ export default function PublicBookingPage() {
       setBookingId(result?.appointment_id || "");
       setBookingCode(result?.booking_code || "");
       setCancellationCode(result?.cancellation_code || "");
-      setSuccess("¡Solicitud enviada! El negocio debe confirmar tu reserva.");
+      setSuccess(result?.status === "confirmed" ? "¡Tu reserva quedó confirmada automáticamente!" : "¡Solicitud enviada! El negocio debe confirmar tu reserva.");
       setCustomerName("");
       setCustomerPhone("");
       setCustomerEmail("");
@@ -264,14 +264,14 @@ export default function PublicBookingPage() {
         ) : pageMode === "booking" && success ? (
           <div className="public-booking-success">
             <div className="public-success-icon">✓</div>
-            <h2>¡Recibimos tu solicitud!</h2>
+            <h2>{success.includes("confirmada automáticamente") ? "¡Reserva confirmada!" : "¡Recibimos tu solicitud!"}</h2>
             <p>{success}</p>
             {assignedStaff && <p>Profesional asignado: <strong>{assignedStaff}</strong></p>}
             {bookingCode && <p>Código de reserva: <strong>{bookingCode}</strong> <button type="button" aria-label="Copiar código de reserva" title="Copiar código" onClick={() => void copyCode(bookingCode)}>📋</button></p>}
             {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong> <button type="button" aria-label="Copiar código de cancelación" title="Copiar código" onClick={() => void copyCode(cancellationCode)}>📋</button></p>}
             <p>Guardá los dos códigos. Podés copiarlos con el símbolo 📋. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
             {copyMessage && <p role="status">{copyMessage}</p>}
-            <p>El negocio se comunicará contigo para confirmar el turno.</p>
+            {success.includes("confirmada automáticamente") ? <p>Tu turno ya está confirmado. ¡Te esperamos!</p> : <p>El negocio se comunicará contigo para confirmar el turno.</p>}
             <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setBookingCode(""); setCancellationCode(""); setBookingStep(1); setPageMode("home"); }}>Volver al inicio</button>
           </div>
         ) : pageMode === "booking" && profile.services.length === 0 ? (
