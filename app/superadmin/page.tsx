@@ -165,7 +165,6 @@ export default function SuperadminPage() {
     setSubscriptions(current => ({
       ...current,
       [id]: {
-        business_id: id,
         trial_started_at: "",
         trial_ends_at: "",
         subscription_started_at: "",
@@ -173,7 +172,8 @@ export default function SuperadminPage() {
         payment_status: "pending",
         admin_note: "",
         ...(current[id] || {}),
-        ...patch
+        ...patch,
+        business_id: id
       }
     }));
   }
