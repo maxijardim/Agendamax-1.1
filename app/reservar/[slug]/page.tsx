@@ -15,6 +15,7 @@ type PublicProfile = {
   logo_url: string | null;
   cover_url: string | null;
   theme_style: "minimal" | "classic" | "visual";
+  font_family: "modern" | "elegant" | "rounded" | "classic" | "system" | "mono";
   primary_color: string;
   secondary_color: string;
   background_color: string;
@@ -215,6 +216,7 @@ export default function PublicBookingPage() {
   if (!profile) return <main className="public-booking-page"><div className="public-booking-card"><h1>AgendaMax</h1><p>{error || "Este enlace no está disponible."}</p></div></main>;
 
   const publicTheme = {
+    "--public-font-family": ({ modern: "Arial, Helvetica, sans-serif", elegant: "Georgia, serif", rounded: "'Trebuchet MS', Arial, sans-serif", classic: "Verdana, Geneva, sans-serif", system: "system-ui, sans-serif", mono: "'Courier New', monospace" } as Record<string, string>)[profile.font_family || "modern"] || "Arial, Helvetica, sans-serif",
     "--public-primary": profile.primary_color || "#16845c",
     "--public-secondary": profile.secondary_color || "#e5f3eb",
     "--public-background": profile.background_color || "#f2f7f4"
