@@ -23,7 +23,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, extensions
-as $
+as $$
 declare
   v_result jsonb;
   v_appointment_id uuid;
@@ -57,7 +57,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, extensions
-as $
+as $$
 declare
   v_canceled_id uuid;
 begin
