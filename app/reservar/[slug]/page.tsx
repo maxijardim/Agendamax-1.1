@@ -247,6 +247,7 @@ export default function PublicBookingPage() {
           <div className="public-booking-empty">Este negocio todavía no tiene servicios disponibles para reservar.</div>
         ) : pageMode === "booking" ? (
           <form className="public-booking-form" onSubmit={submitBooking}>
+            <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("home"); setError(""); }}>Volver al inicio</button>
             <div className="public-booking-step"><span>1</span><div><h2>Elegí un servicio</h2><p>Seleccioná qué servicio necesitás.</p></div></div>
             <div className="public-service-options">
               {profile.services.map(service => (
