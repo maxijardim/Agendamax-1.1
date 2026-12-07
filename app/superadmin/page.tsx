@@ -71,15 +71,18 @@ export default function SuperadminPage() {
   function change(id: string, patch: Partial<Access>) {
     setAccess(current => ({
       ...current,
-      [id]: {
-        access_mode: "paid",
-        access_status: "enabled",
-        plan_code: "monthly",
-        admin_note: "",
-        ...current[id],
-        ...patch,
-        business_id: id
-      }
+      [id]: Object.assign(
+        {
+          business_id: id,
+          access_mode: "paid" as const,
+          access_status: "enabled" as const,
+          plan_code: "monthly" as const,
+          admin_note: ""
+        },
+        current[id] || {},
+        patch,
+        { business_id: id }
+      )
     }));
   }
 
