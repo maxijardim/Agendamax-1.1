@@ -846,3 +846,107 @@ footer {
 .appearance-font-picker select{width:100%;min-height:46px;padding:11px 12px;border:1px solid #cbded1;border-radius:8px;background:#fff;color:#173b2d;font:inherit}
 .appearance-font-picker select:focus{outline:2px solid #16845c;outline-offset:1px}
 .appearance-preview{font-family:var(--preview-font-family,Arial,Helvetica,sans-serif)}
+
+
+/* AgendaMax · renovación visual profesional de la experiencia pública */
+.public-booking-page{
+  padding:clamp(16px,4vw,44px) 14px;
+  background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--public-secondary,#e5f3eb) 72%,white),transparent 48%),var(--public-background,#f2f7f4);
+  color:#172f25;
+}
+.public-booking-card{
+  max-width:760px;
+  border:1px solid color-mix(in srgb,var(--public-primary,#16845c) 12%,#e4ebe6);
+  border-radius:26px;
+  box-shadow:0 24px 70px rgba(20,48,34,.12);
+}
+.public-booking-brand{
+  min-height:72px;
+  padding:17px clamp(18px,4vw,32px);
+  background:rgba(255,255,255,.94);
+  letter-spacing:-.01em;
+}
+.public-booking-mark{
+  width:38px;height:38px;border-radius:13px;
+  background:var(--public-primary,#16845c);
+  box-shadow:0 5px 14px color-mix(in srgb,var(--public-primary,#16845c) 24%,transparent);
+}
+.public-booking-cover{height:clamp(150px,28vw,230px)}
+.public-business-heading{
+  padding:clamp(26px,5vw,42px) 24px 30px;
+  background:linear-gradient(180deg,var(--public-secondary,#e5f3eb),#fff 90%);
+}
+.public-business-heading img{
+  width:84px;height:84px;border:4px solid #fff;border-radius:24px;
+  box-shadow:0 8px 24px rgba(20,48,34,.13);
+}
+.public-booking-eyebrow{color:var(--public-primary,#16845c);font-size:10px;letter-spacing:.16em}
+.public-business-heading h1{font-size:clamp(26px,5vw,36px);letter-spacing:-.035em}
+.public-business-heading>p:last-child{font-size:14px}
+.public-booking-home-actions{padding:8px clamp(18px,4vw,32px) 30px;gap:10px}
+.public-booking-home-actions button,.public-booking-home-cancel{
+  min-height:52px;border-radius:14px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.public-booking-home-actions .public-booking-submit,.public-booking-submit,.public-booking-success button{
+  background:var(--public-primary,#16845c);
+  box-shadow:0 8px 18px color-mix(in srgb,var(--public-primary,#16845c) 22%,transparent);
+}
+.public-booking-home-actions button:hover,.public-booking-home-cancel:hover,.public-booking-submit:hover:not(:disabled){
+  transform:translateY(-1px);
+}
+.public-booking-form{padding:6px clamp(18px,4vw,32px) 32px}
+.public-booking-step{margin:28px 0 16px}
+.public-booking-step>span{
+  flex-basis:36px;width:36px;height:36px;border-radius:12px;
+  background:var(--public-secondary,#e5f3eb);color:var(--public-primary,#16845c);
+}
+.public-booking-step h2{font-size:18px;letter-spacing:-.02em}
+.public-booking-step p{font-size:13px;line-height:1.45}
+.public-service-options{gap:11px}
+.public-service-option{
+  min-height:76px;padding:16px;border-radius:15px;
+  border-color:#e3ebe5;box-shadow:0 2px 8px rgba(24,55,38,.035);
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.public-service-option:hover{transform:translateY(-1px);border-color:var(--public-primary,#16845c)}
+.public-service-option.selected{
+  border-color:var(--public-primary,#16845c);
+  background:var(--public-secondary,#f1faf4);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--public-primary,#16845c) 12%,transparent);
+}
+.public-service-option>strong{color:var(--public-primary,#16845c)}
+.public-booking-select,.public-booking-field input,.public-booking-field textarea{
+  min-height:48px;border:1px solid #dce7df;border-radius:12px;background:#fff;
+}
+.public-booking-field{gap:8px}
+.public-booking-field input,.public-booking-field textarea{padding:12px 14px}
+.public-booking-select:focus,.public-booking-field input:focus,.public-booking-field textarea:focus{
+  outline:3px solid color-mix(in srgb,var(--public-primary,#16845c) 16%,transparent);
+  border-color:var(--public-primary,#16845c);
+}
+.public-calendar{padding:17px;border-radius:17px;border-color:#e5ece7;box-shadow:0 4px 16px rgba(24,55,38,.04)}
+.public-calendar-grid{gap:7px}
+.public-calendar-grid:not(.public-calendar-weekdays) button{border-radius:11px}
+.public-calendar-grid:not(.public-calendar-weekdays) button.selected{background:var(--public-primary,#16845c)}
+.public-slot-grid{gap:10px}
+.public-slot-grid button{min-height:44px;border-radius:12px;border-color:#e0e9e3;transition:all .16s ease}
+.public-slot-grid button:hover{border-color:var(--public-primary,#16845c);background:var(--public-secondary,#e5f3eb)}
+.public-slot-grid button.selected{background:var(--public-primary,#16845c);border-color:var(--public-primary,#16845c);color:#fff}
+.public-booking-navigation{gap:12px}
+.public-booking-navigation button{min-height:48px;border-radius:13px}
+.public-booking-summary{border-radius:15px;padding:17px}
+.public-booking-submit{min-height:50px;border-radius:13px}
+.public-booking-success{padding:42px 24px}
+.public-success-icon{width:62px;height:62px;border-radius:20px;margin:0 auto 14px}
+.public-booking-page button:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--public-primary,#16845c) 35%,white);
+  outline-offset:3px;
+}
+@media(max-width:600px){
+  .public-booking-page{padding:0;background:var(--public-background,#f2f7f4)}
+  .public-booking-card{border:0;border-radius:0;min-height:100vh;box-shadow:none}
+  .public-booking-brand{min-height:64px}
+  .public-booking-cover{height:165px}
+  .public-business-heading{padding:26px 20px}
+  .public-booking-home-actions{padding-bottom:26px}
+}
