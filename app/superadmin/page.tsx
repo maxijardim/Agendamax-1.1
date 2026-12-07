@@ -67,6 +67,11 @@ export default function SuperadminPage() {
   const [announcementBody, setAnnouncementBody] = useState("");
   const [announcementType, setAnnouncementType] = useState<Announcement["announcement_type"]>("update");
   const [savingAnnouncement, setSavingAnnouncement] = useState(false);
+  const [editingAnnouncementId, setEditingAnnouncementId] = useState<string | null>(null);
+  const [editAnnouncementTitle, setEditAnnouncementTitle] = useState("");
+  const [editAnnouncementBody, setEditAnnouncementBody] = useState("");
+  const [editAnnouncementType, setEditAnnouncementType] = useState<Announcement["announcement_type"]>("update");
+  const [savingAnnouncementEdit, setSavingAnnouncementEdit] = useState(false);
 
   const load = useCallback(async (supabase: SupabaseClient) => {
     setLoading(true);
@@ -269,6 +274,34 @@ export default function SuperadminPage() {
     setSavingAnnouncement(false);
   }
 
+  function startAnnouncementEdit(item: Announcement) {
+    setEditingAnnouncementId(item.id); setEditAnnouncementTitle(item.title); setEditAnnouncementBody(item.body); setEditAnnouncementType(item.announcement_type); setError(""); setMessage("");
+  }
+  async function saveAnnouncementEdit(id: string) {
+    if (!client) return;
+    const title = editAnnouncementTitle.trim(); const body = editAnnouncementBody.trim();
+    if (!title || !body) { setError("Completá el título y el contenido de la novedad."); return; }
+    setSavingAnnouncementEdit(true); setError(""); setMessage("");
+    const { data, error: updateError } = await client.from("platform_announcements").update({ title, body, announcement_type: editAnnouncementType }).eq("id", id).select("id,title,body,announcement_type,is_published,published_at,created_at").single();
+    if (updateError) setError("No se pudo guardar la edición: " + updateError.message);
+    else { setAnnouncements(current => current.map(item => item.id === id ? data as Announcement : item)); setEditingAnnouncementId(null); setMessage("Novedad actualizada correctamente."); }
+    setSavingAnnouncementEdit(false);
+  }
+  async function toggleAnnouncementPublication(item: Announcement) {
+    if (!client) return;
+    setError(""); setMessage(""); const nextPublished = !item.is_published;
+    const { data, error: updateError } = await client.from("platform_announcements").update({ is_published: nextPublished, published_at: nextPublished ? new Date().toISOString() : null }).eq("id", item.id).select("id,title,body,announcement_type,is_published,published_at,created_at").single();
+    if (updateError) setError("No se pudo cambiar la publicación: " + updateError.message);
+    else { setAnnouncements(current => current.map(entry => entry.id === item.id ? data as Announcement : entry)); setMessage(nextPublished ? "Novedad publicada nuevamente." : "Novedad despublicada. Ya no aparecerá en los paneles de los negocios."); }
+  }
+  async function deleteAnnouncement(item: Announcement) {
+    if (!client || !window.confirm('¿Eliminar definitivamente la novedad "' + item.title + '"? Esta acción no se puede deshacer.')) return;
+    setError(""); setMessage("");
+    const { error: deleteError } = await client.from("platform_announcements").delete().eq("id", item.id);
+    if (deleteError) setError("No se pudo eliminar la novedad: " + deleteError.message);
+    else { setAnnouncements(current => current.filter(entry => entry.id !== item.id)); if (editingAnnouncementId === item.id) setEditingAnnouncementId(null); setMessage("Novedad eliminada definitivamente."); }
+  }
+
   async function saveBilling() {
     if (!client) return;
     setSavingBilling(true); setError(""); setMessage("");
@@ -323,9 +356,17 @@ export default function SuperadminPage() {
             </div>
             <div style={{ borderTop: "1px solid #eaecf0", marginTop: 16, paddingTop: 12 }}>
               <strong style={{ fontSize: 14 }}>Últimas publicaciones</strong>
-              {announcements.length ? announcements.map(item => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 0", borderBottom: "1px solid #f0f1f3", fontSize: 13 }}>
-                <span><strong>{item.title}</strong><br /><small style={{ color: "#667085" }}>{item.announcement_type === "important" ? "Importante" : item.announcement_type === "maintenance" ? "Mantenimiento" : "Actualización"} · {new Date(item.published_at || item.created_at).toLocaleDateString("es-UY")}</small></span>
-                <span style={{ color: item.is_published ? "#16845c" : "#b42318", fontWeight: 700 }}>{item.is_published ? "Publicada" : "Borrador"}</span>
+              {announcements.length ? announcements.map(item => <div key={item.id} style={{ padding: "12px 0", borderBottom: "1px solid #f0f1f3", fontSize: 13 }}>
+                {editingAnnouncementId === item.id ? <div style={{ display: "grid", gap: 9 }}>
+                  <input value={editAnnouncementTitle} onChange={e => setEditAnnouncementTitle(e.target.value)} maxLength={100} aria-label="Título de la novedad" style={{ padding: 10, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+                  <textarea value={editAnnouncementBody} onChange={e => setEditAnnouncementBody(e.target.value)} rows={4} maxLength={1500} aria-label="Mensaje de la novedad" style={{ padding: 10, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+                  <select value={editAnnouncementType} onChange={e => setEditAnnouncementType(e.target.value as Announcement["announcement_type"])} style={{ padding: 10, border: "1px solid #d0d5dd", borderRadius: 9, background: "white" }}><option value="update">Actualización</option><option value="maintenance">Mantenimiento</option><option value="important">Importante</option></select>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}><button onClick={() => setEditingAnnouncementId(null)} style={{ padding: "8px 11px", border: "1px solid #d0d5dd", borderRadius: 8, background: "white" }}>Cancelar</button><button onClick={() => void saveAnnouncementEdit(item.id)} disabled={savingAnnouncementEdit} style={{ padding: "8px 11px", border: 0, borderRadius: 8, background: "#16845c", color: "white", fontWeight: 700 }}>{savingAnnouncementEdit ? "Guardando…" : "Guardar edición"}</button></div>
+                </div> : <>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}><span><strong>{item.title}</strong><br /><small style={{ color: "#667085" }}>{item.announcement_type === "important" ? "Importante" : item.announcement_type === "maintenance" ? "Mantenimiento" : "Actualización"} · {new Date(item.published_at || item.created_at).toLocaleDateString("es-UY")}</small></span><span style={{ color: item.is_published ? "#16845c" : "#b42318", fontWeight: 700 }}>{item.is_published ? "Publicada" : "Despublicada"}</span></div>
+                  <p style={{ margin: "8px 0", color: "#475467", whiteSpace: "pre-wrap" }}>{item.body}</p>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button onClick={() => startAnnouncementEdit(item)} style={{ padding: "7px 10px", border: "1px solid #d0d5dd", borderRadius: 8, background: "white" }}>Editar</button><button onClick={() => void toggleAnnouncementPublication(item)} style={{ padding: "7px 10px", border: "1px solid #d0d5dd", borderRadius: 8, background: "white" }}>{item.is_published ? "Despublicar" : "Volver a publicar"}</button><button onClick={() => void deleteAnnouncement(item)} style={{ padding: "7px 10px", border: "1px solid #fecdca", borderRadius: 8, background: "#fff4f2", color: "#b42318" }}>Eliminar</button></div>
+                </>}
               </div>) : <p style={{ color: "#667085", fontSize: 12 }}>Todavía no hay novedades.</p>}
             </div>
             <div style={{ height: 1, background: "#eaecf0", margin: "18px 0" }} />
