@@ -222,13 +222,17 @@ export default function AgendaPage() {
       const attended = window.confirm("¿Confirmás que " + appointment.customer_name + " asistió y fue atendido/a?");
       if (!attended) return;
     }
+    if (status === "canceled") {
+      const canceled = window.confirm("¿Querés cancelar el turno de " + appointment.customer_name + "? El horario volverá a quedar disponible.");
+      if (!canceled) return;
+    }
     setError(""); setMessage("");
     const { error: updateError } = await client.from("appointments").update({ status })
       .eq("id", appointment.id).eq("business_id", businessId);
     if (updateError) setError("No pudimos actualizar el turno: " + updateError.message);
     else {
       setAppointments(current => current.map(item => item.id === appointment.id ? { ...item, status } : item));
-      setMessage(status === "completed" ? "Cliente marcado como atendido." : "Estado del turno actualizado.");
+      setMessage(status === "completed" ? "Cliente marcado como atendido." : status === "canceled" ? "Turno cancelado. El horario quedó liberado." : "Estado del turno actualizado.");
     }
   }
 
