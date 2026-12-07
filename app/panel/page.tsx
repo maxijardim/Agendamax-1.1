@@ -12,12 +12,25 @@ type Business = {
   category: string;
   currency_code: string;
   trial_ends_at: string;
+  plan_code: "monthly" | "annual";
+  subscription_status: string;
 };
+
+type SubscriptionInfo = {
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  subscription_started_at: string | null;
+  subscription_ends_at: string | null;
+  payment_status: "pending" | "paid" | "overdue" | "not_required";
+};
+type AccessInfo = { access_mode: "free" | "paid"; access_status: "enabled" | "suspended"; plan_code: "monthly" | "annual" };
 
 export default function PanelPage() {
   const router = useRouter();
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
+  const [subscriptionInfo, setSubscriptionInfo] = useState<SubscriptionInfo | null>(null);
+  const [accessInfo, setAccessInfo] = useState<AccessInfo | null>(null);
   const [servicesCount, setServicesCount] = useState(0);
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -49,7 +62,7 @@ export default function PanelPage() {
 
       const { data, error: businessError } = await client
         .from("businesses")
-        .select("id, name, slug, category, currency_code, trial_ends_at")
+        .select("id, name, slug, category, currency_code, trial_ends_at, plan_code, subscription_status")
         .eq("owner_user_id", user.id)
         .limit(1)
         .maybeSingle();
@@ -61,6 +74,18 @@ export default function PanelPage() {
       }
 
       setBusiness(data as Business);
+      const [subscriptionResult, accessResult] = await Promise.all([
+        client.from("business_subscription_details").select("trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status").eq("business_id", data.id).maybeSingle(),
+        client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle()
+      ]);
+      if (subscriptionResult.error || accessResult.error) {
+        setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message));
+        setLoading(false);
+        return;
+      }
+      setSubscriptionInfo(subscriptionResult.data as SubscriptionInfo | null);
+      setAccessInfo(accessResult.data as AccessInfo | null);
+
       const { data: publicProfile, error: profileError } = await client
         .from("business_public_profiles")
         .select("slug,is_published")
@@ -163,6 +188,23 @@ export default function PanelPage() {
                 <div><span className="welcome-kicker">RESUMEN GENERAL</span><h1>¡Hola! 👋</h1><p>Este es el estado actual de tu negocio.</p></div>
                 <span className="trial-pill">Prueba gratuita · hasta {trialDate}</span>
               </div>
+
+              <section className="public-profile-panel" style={{ marginTop: 20, marginBottom: 24 }}>
+                <div style={{ width: "100%" }}>
+                  <span className="welcome-kicker">CUENTA Y FACTURACIÓN</span>
+                  <h2>Mi plan y suscripción</h2>
+                  <p>Consultá el estado de tu cuenta y las fechas de tu plan.</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 14, marginTop: 16 }}>
+                    <div><small style={{ color: "#667085" }}>Plan</small><strong style={{ display: "block", marginTop: 4 }}>{accessInfo?.access_mode === "free" ? "Gratuito" : (accessInfo?.plan_code || business.plan_code) === "annual" ? "Anual" : "Mensual"}</strong></div>
+                    <div><small style={{ color: "#667085" }}>Estado de la cuenta</small><strong style={{ display: "block", marginTop: 4 }}>{accessInfo?.access_status === "suspended" ? "Suspendida" : accessInfo?.access_mode === "free" ? "Acceso gratuito habilitado" : business.subscription_status === "trialing" ? "En período de prueba" : business.subscription_status === "past_due" ? "Pago pendiente" : business.subscription_status === "canceled" ? "Cancelada" : business.subscription_status === "suspended" ? "Suspendida" : "Activa"}</strong></div>
+                    <div><small style={{ color: "#667085" }}>Estado del pago</small><strong style={{ display: "block", marginTop: 4 }}>{subscriptionInfo?.payment_status === "paid" ? "Al día" : subscriptionInfo?.payment_status === "overdue" ? "Vencido" : subscriptionInfo?.payment_status === "not_required" || accessInfo?.access_mode === "free" ? "No requiere pago" : "Pendiente"}</strong></div>
+                    <div><small style={{ color: "#667085" }}>Fin del período de prueba</small><strong style={{ display: "block", marginTop: 4 }}>{subscriptionInfo?.trial_ends_at ? new Date(subscriptionInfo.trial_ends_at).toLocaleDateString("es-UY") : trialDate}</strong></div>
+                    <div><small style={{ color: "#667085" }}>Inicio del plan</small><strong style={{ display: "block", marginTop: 4 }}>{subscriptionInfo?.subscription_started_at ? new Date(subscriptionInfo.subscription_started_at).toLocaleDateString("es-UY") : "—"}</strong></div>
+                    <div><small style={{ color: "#667085" }}>Vencimiento del plan</small><strong style={{ display: "block", marginTop: 4 }}>{subscriptionInfo?.subscription_ends_at ? new Date(subscriptionInfo.subscription_ends_at).toLocaleDateString("es-UY") : "—"}</strong></div>
+                  </div>
+                  <p style={{ marginTop: 14, marginBottom: 0, fontSize: 12, color: "#667085" }}>Para modificar tu plan o consultar pagos, comunicate con el administrador de AgendaMax.</p>
+                </div>
+              </section>
 
               <div className="stats-grid">
                 <article className="stat-card"><div className="stat-icon green">▣</div><span>Reservas totales</span><strong>{appointmentsCount}</strong><small>Turnos registrados</small></article>
