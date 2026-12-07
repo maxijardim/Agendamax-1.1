@@ -60,11 +60,21 @@ export default function PublicBookingPage() {
   const [pageMode, setPageMode] = useState<"home" | "booking" | "cancel">("home");
   const [bookingStep, setBookingStep] = useState(1);
   const [bookingId, setBookingId] = useState("");
+  const [bookingCode, setBookingCode] = useState("");
   const [cancellationCode, setCancellationCode] = useState("");
-  const [cancelAppointmentId, setCancelAppointmentId] = useState("");
+  const [cancelBookingCode, setCancelBookingCode] = useState("");
   const [cancelPhone, setCancelPhone] = useState("");
   const [cancelCode, setCancelCode] = useState("");
   const [canceling, setCanceling] = useState(false);
+
+  async function copyCode(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setSuccess("Código copiado.");
+    } catch {
+      setError("No se pudo copiar automáticamente. Mantené presionado el código para copiarlo.");
+    }
+  }
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -141,9 +151,10 @@ export default function PublicBookingPage() {
       setError(bookingError.message || "No pudimos registrar la solicitud. Elegí otro horario.");
       await loadSlots();
     } else {
-      const result = data as { status?: string; staff_name?: string | null; appointment_id?: string; cancellation_code?: string };
+      const result = data as { status?: string; staff_name?: string | null; appointment_id?: string; booking_code?: string; cancellation_code?: string };
       setAssignedStaff(result?.staff_name || "");
       setBookingId(result?.appointment_id || "");
+      setBookingCode(result?.booking_code || "");
       setCancellationCode(result?.cancellation_code || "");
       setSuccess("¡Solicitud enviada! El negocio debe confirmar tu reserva.");
       setCustomerName("");
@@ -163,7 +174,7 @@ export default function PublicBookingPage() {
     setError("");
     const { error: cancelError } = await client.rpc("agendamax_cancel_public_booking", {
       p_slug: slug,
-      p_appointment_id: cancelAppointmentId.trim(),
+      p_booking_code: cancelBookingCode.trim().toUpperCase(),
       p_customer_phone: cancelPhone.trim(),
       p_cancellation_code: cancelCode.trim()
     });
@@ -172,7 +183,7 @@ export default function PublicBookingPage() {
     } else {
       setSuccess("La reserva fue cancelada correctamente. El horario quedó liberado.");
       setPageMode("cancel");
-      setCancelAppointmentId("");
+      setCancelBookingCode("");
       setCancelPhone("");
       setCancelCode("");
     }
@@ -238,9 +249,9 @@ export default function PublicBookingPage() {
           ) : (
             <form className="public-booking-form" onSubmit={submitCancellation}>
               <div className="public-booking-step"><span>!</span><div><h2>Cancelar una reserva</h2><p>Ingresá los datos de tu comprobante de reserva.</p></div></div>
-              <label className="public-booking-field">Código de reserva (identificador)<input value={cancelAppointmentId} onChange={event => setCancelAppointmentId(event.target.value)} required placeholder="Identificador de la reserva" /></label>
+              <label className="public-booking-field">Código de reserva<input value={cancelBookingCode} onChange={event => setCancelBookingCode(event.target.value.toUpperCase())} required maxLength={4} minLength={4} placeholder="Ej. A7K2" /></label>
               <label className="public-booking-field">WhatsApp utilizado al reservar<input type="tel" value={cancelPhone} onChange={event => setCancelPhone(event.target.value)} required placeholder="Tu número de WhatsApp" /></label>
-              <label className="public-booking-field">Código privado de cancelación<input value={cancelCode} onChange={event => setCancelCode(event.target.value.toUpperCase())} required maxLength={18} placeholder="Código recibido al reservar" /></label>
+              <label className="public-booking-field">Código privado de cancelación<input value={cancelCode} onChange={event => setCancelCode(event.target.value.toUpperCase())} required maxLength={4} minLength={4} placeholder="Ej. M4R8" /></label>
               {error && <p className="public-booking-error">{error}</p>}
               <button className="public-booking-submit" type="submit" disabled={canceling}>{canceling ? "Validando…" : "Confirmar cancelación"}</button>
               <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("home"); setError(""); }}>Volver</button>
@@ -252,11 +263,11 @@ export default function PublicBookingPage() {
             <h2>¡Recibimos tu solicitud!</h2>
             <p>{success}</p>
             {assignedStaff && <p>Profesional asignado: <strong>{assignedStaff}</strong></p>}
-            {bookingId && <p>Identificador de reserva: <strong>{bookingId}</strong></p>}
-            {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong></p>}
-            <p>Guardá estos dos códigos. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
+            {bookingCode && <p>Código de reserva: <strong>{bookingCode}</strong> <button type="button" aria-label="Copiar código de reserva" title="Copiar código" onClick={() => void copyCode(bookingCode)}>📋</button></p>}
+            {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong> <button type="button" aria-label="Copiar código de cancelación" title="Copiar código" onClick={() => void copyCode(cancellationCode)}>📋</button></p>}
+            <p>Guardá los dos códigos. Podés copiarlos con el símbolo 📋. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
             <p>El negocio se comunicará contigo para confirmar el turno.</p>
-            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setCancellationCode(""); setBookingStep(1); setPageMode("home"); }}>Volver al inicio</button>
+            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setBookingCode(""); setCancellationCode(""); setBookingStep(1); setPageMode("home"); }}>Volver al inicio</button>
           </div>
         ) : pageMode === "booking" && profile.services.length === 0 ? (
           <div className="public-booking-empty">Este negocio todavía no tiene servicios disponibles para reservar.</div>
