@@ -43,6 +43,7 @@ export default function PublicBookingPage() {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(localDateString(new Date()));
+  const [calendarMonth, setCalendarMonth] = useState(() => { const today = new Date(); return new Date(today.getFullYear(), today.getMonth(), 1); });
   const [staffId, setStaffId] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedTime, setSelectedTime] = useState("");
@@ -183,6 +184,19 @@ export default function PublicBookingPage() {
   );
   const minDate = localDateString(new Date());
   const maxDate = localDateString(new Date(Date.now() + 90 * 86400000));
+  const calendarCells = useMemo(() => {
+    const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const offset = (first.getDay() + 6) % 7;
+    return Array.from({ length: 42 }, (_, index) => {
+      const day = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), index - offset + 1);
+      return { date: localDateString(day), day: day.getDate(), inMonth: day.getMonth() === calendarMonth.getMonth() };
+    });
+  }, [calendarMonth]);
+  const monthLabel = new Intl.DateTimeFormat("es-UY", { month: "long", year: "numeric" }).format(calendarMonth);
+  const previousMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+  const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+  const canGoPrevious = localDateString(new Date(previousMonth.getFullYear(), previousMonth.getMonth() + 1, 0)) >= minDate;
+  const canGoNext = localDateString(nextMonth) <= maxDate;
 
   if (loading) return <main className="public-booking-page"><div className="public-booking-card">Cargando negocio…</div></main>;
   if (!profile) return <main className="public-booking-page"><div className="public-booking-card"><h1>AgendaMax</h1><p>{error || "Este enlace no está disponible."}</p></div></main>;
@@ -267,9 +281,23 @@ export default function PublicBookingPage() {
             </>}
 
             <div className="public-booking-step"><span>{profile.team_mode === "team" && profile.staff.length > 0 ? "3" : "2"}</span><div><h2>Elegí fecha y horario</h2><p>Los horarios se actualizan según la disponibilidad real.</p></div></div>
-            <label className="public-booking-field">Fecha
-              <input type="date" value={date} min={minDate} max={maxDate} onChange={event => { setDate(event.target.value); setSelectedTime(""); }} required />
-            </label>
+            <div className="public-calendar">
+              <div className="public-calendar-toolbar">
+                <button type="button" aria-label="Mes anterior" disabled={!canGoPrevious} onClick={() => setCalendarMonth(previousMonth)}>‹</button>
+                <strong>{monthLabel}</strong>
+                <button type="button" aria-label="Mes siguiente" disabled={!canGoNext} onClick={() => setCalendarMonth(nextMonth)}>›</button>
+              </div>
+              <div className="public-calendar-grid public-calendar-weekdays">
+                {["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(day => <span key={day}>{day}</span>)}
+              </div>
+              <div className="public-calendar-grid">
+                {calendarCells.map(cell => {
+                  const disabled = !cell.inMonth || cell.date < minDate || cell.date > maxDate;
+                  return <button type="button" key={cell.date} disabled={disabled} className={(date === cell.date ? "selected " : "") + (!cell.inMonth ? "outside-month" : "")} onClick={() => { setDate(cell.date); setSelectedTime(""); setError(""); }}>{cell.day}</button>;
+                })}
+              </div>
+              <p className="public-calendar-hint">Elegí un día disponible para consultar los horarios.</p>
+            </div>
             {loadingSlots ? <p className="public-booking-loading">Buscando horarios disponibles…</p> : uniqueTimes.length === 0 ? <p className="public-booking-empty">No hay horarios disponibles para esta fecha. Probá con otro día.</p> : (
               <div className="public-slot-grid">
                 {uniqueTimes.map(time => <button type="button" key={time} className={selectedTime === time ? "selected" : ""} onClick={() => setSelectedTime(time)}>{time}</button>)}
