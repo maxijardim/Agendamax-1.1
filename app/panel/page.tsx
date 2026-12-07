@@ -78,7 +78,8 @@ export default function PanelPage() {
       setBusiness(data as Business);
       const [subscriptionResult, accessResult, announcementsResult] = await Promise.all([
         client.from("business_subscription_details").select("trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status").eq("business_id", data.id).maybeSingle(),
-        client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle()
+        client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle(),
+        client.from("platform_announcements").select("id,title,body,announcement_type,published_at,created_at").eq("is_published", true).order("published_at", { ascending: false }).limit(8)
       ]);
       if (subscriptionResult.error || accessResult.error || announcementsResult.error) {
         setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message || announcementsResult.error?.message));
