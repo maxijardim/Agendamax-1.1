@@ -24,6 +24,7 @@ type SubscriptionInfo = {
   payment_status: "pending" | "paid" | "overdue" | "not_required";
 };
 type AccessInfo = { access_mode: "free" | "paid"; access_status: "enabled" | "suspended"; plan_code: "monthly" | "annual" };
+type Announcement = { id: string; title: string; body: string; announcement_type: "update" | "maintenance" | "important"; published_at: string | null; created_at: string };
 
 export default function PanelPage() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function PanelPage() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [subscriptionInfo, setSubscriptionInfo] = useState<SubscriptionInfo | null>(null);
   const [accessInfo, setAccessInfo] = useState<AccessInfo | null>(null);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [servicesCount, setServicesCount] = useState(0);
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -74,17 +76,18 @@ export default function PanelPage() {
       }
 
       setBusiness(data as Business);
-      const [subscriptionResult, accessResult] = await Promise.all([
+      const [subscriptionResult, accessResult, announcementsResult] = await Promise.all([
         client.from("business_subscription_details").select("trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status").eq("business_id", data.id).maybeSingle(),
         client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle()
       ]);
-      if (subscriptionResult.error || accessResult.error) {
-        setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message));
+      if (subscriptionResult.error || accessResult.error || announcementsResult.error) {
+        setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message || announcementsResult.error?.message));
         setLoading(false);
         return;
       }
       setSubscriptionInfo(subscriptionResult.data as SubscriptionInfo | null);
       setAccessInfo(accessResult.data as AccessInfo | null);
+      setAnnouncements((announcementsResult.data || []) as Announcement[]);
 
       const { data: publicProfile, error: profileError } = await client
         .from("business_public_profiles")
@@ -205,6 +208,49 @@ export default function PanelPage() {
                   <p style={{ marginTop: 14, marginBottom: 0, fontSize: 12, color: "#667085" }}>Para modificar tu plan o consultar pagos, comunicate con el administrador de AgendaMax.</p>
                 </div>
               </section>
+
+              {(() => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const daysUntil = (value: string | null | undefined) => {
+                  if (!value) return null;
+                  const date = new Date(value);
+                  date.setHours(0, 0, 0, 0);
+                  return Math.ceil((date.getTime() - today.getTime()) / 86400000);
+                };
+                const trialDays = daysUntil(subscriptionInfo?.trial_ends_at || business.trial_ends_at);
+                const planDays = daysUntil(subscriptionInfo?.subscription_ends_at);
+                const alerts: { title: string; body: string; kind: "warning" | "danger" }[] = [];
+                if (accessInfo?.access_status === "suspended" || business.subscription_status === "suspended") alerts.push({ title: "Cuenta suspendida", body: "Comunicate con administración de AgendaMax para revisar el acceso.", kind: "danger" });
+                if (accessInfo?.access_mode !== "free" && subscriptionInfo?.payment_status === "overdue") alerts.push({ title: "Pago vencido", body: "Tu pago figura vencido. Contactá a administración para regularizarlo.", kind: "danger" });
+                else if (accessInfo?.access_mode !== "free" && subscriptionInfo?.payment_status === "pending") alerts.push({ title: "Pago pendiente", body: "Tu cuenta registra un pago pendiente. Consultá con administración si necesitás asistencia.", kind: "warning" });
+                if (accessInfo?.access_mode !== "free" && trialDays !== null && trialDays >= 0 && trialDays <= 7) alerts.push({ title: "Tu prueba está por finalizar", body: trialDays === 0 ? "Tu período de prueba finaliza hoy." : "Quedan " + trialDays + " días de prueba.", kind: "warning" });
+                if (accessInfo?.access_mode !== "free" && trialDays !== null && trialDays < 0) alerts.push({ title: "Tu período de prueba finalizó", body: "Contactá a administración para conocer el estado de tu plan.", kind: "danger" });
+                if (accessInfo?.access_mode !== "free" && planDays !== null && planDays >= 0 && planDays <= 7) alerts.push({ title: "Tu suscripción está por vencer", body: planDays === 0 ? "Tu plan vence hoy." : "Tu plan vence en " + planDays + " días.", kind: "warning" });
+                if (accessInfo?.access_mode !== "free" && planDays !== null && planDays < 0) alerts.push({ title: "Tu suscripción está vencida", body: "Contactá a administración para renovar o revisar tu acceso.", kind: "danger" });
+                return <section className="public-profile-panel" style={{ marginTop: 20, marginBottom: 24, display: "block" }}>
+                  <span className="welcome-kicker">CENTRO DE NOTIFICACIONES</span>
+                  <h2 style={{ marginTop: 6 }}>Avisos de tu cuenta</h2>
+                  {alerts.length ? <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+                    {alerts.map((alert, index) => <div key={index} style={{ padding: 14, borderRadius: 12, border: "1px solid " + (alert.kind === "danger" ? "#fecdca" : "#fedf89"), background: alert.kind === "danger" ? "#fff4f2" : "#fffaeb" }}>
+                      <strong>{alert.title}</strong><p style={{ margin: "5px 0 0", fontSize: 13 }}>{alert.body}</p>
+                    </div>)}
+                  </div> : <p style={{ marginTop: 10, color: "#667085" }}>No tenés avisos pendientes sobre tu cuenta.</p>}
+                  <div style={{ borderTop: "1px solid #eaecf0", marginTop: 18, paddingTop: 14 }}>
+                    <span className="welcome-kicker">NOVEDADES Y ACTUALIZACIONES</span>
+                    {announcements.length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+                      {announcements.map(item => <article key={item.id} style={{ padding: 14, border: "1px solid #eaecf0", borderRadius: 12 }}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                          <strong>{item.title}</strong>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: item.announcement_type === "important" ? "#b42318" : item.announcement_type === "maintenance" ? "#9a6700" : "#16845c" }}>{item.announcement_type === "important" ? "IMPORTANTE" : item.announcement_type === "maintenance" ? "MANTENIMIENTO" : "ACTUALIZACIÓN"}</span>
+                        </div>
+                        <p style={{ margin: "7px 0 4px", fontSize: 13, whiteSpace: "pre-wrap" }}>{item.body}</p>
+                        <small style={{ color: "#667085" }}>{new Date(item.published_at || item.created_at).toLocaleDateString("es-UY")}</small>
+                      </article>)}
+                    </div> : <p style={{ marginTop: 10, color: "#667085" }}>Todavía no hay novedades publicadas.</p>}
+                  </div>
+                </section>;
+              })()}
 
               <div className="stats-grid">
                 <article className="stat-card"><div className="stat-icon green">▣</div><span>Reservas totales</span><strong>{appointmentsCount}</strong><small>Turnos registrados</small></article>
