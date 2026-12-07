@@ -56,6 +56,13 @@ export default function PublicBookingPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [assignedStaff, setAssignedStaff] = useState("");
+  const [pageMode, setPageMode] = useState<"home" | "booking" | "cancel">("home");
+  const [bookingId, setBookingId] = useState("");
+  const [cancellationCode, setCancellationCode] = useState("");
+  const [cancelAppointmentId, setCancelAppointmentId] = useState("");
+  const [cancelPhone, setCancelPhone] = useState("");
+  const [cancelCode, setCancelCode] = useState("");
+  const [canceling, setCanceling] = useState(false);
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -117,7 +124,7 @@ export default function PublicBookingPage() {
     setSaving(true);
     setError("");
     setSuccess("");
-    const { data, error: bookingError } = await client.rpc("agendamax_create_public_booking", {
+    const { data, error: bookingError } = await client.rpc("agendamax_create_public_booking_with_code", {
       p_slug: slug,
       p_service_id: serviceId,
       p_date: date,
@@ -132,8 +139,10 @@ export default function PublicBookingPage() {
       setError(bookingError.message || "No pudimos registrar la solicitud. Elegí otro horario.");
       await loadSlots();
     } else {
-      const result = data as { status?: string; staff_name?: string | null };
+      const result = data as { status?: string; staff_name?: string | null; appointment_id?: string; cancellation_code?: string };
       setAssignedStaff(result?.staff_name || "");
+      setBookingId(result?.appointment_id || "");
+      setCancellationCode(result?.cancellation_code || "");
       setSuccess("¡Solicitud enviada! El negocio debe confirmar tu reserva.");
       setCustomerName("");
       setCustomerPhone("");
@@ -143,6 +152,29 @@ export default function PublicBookingPage() {
       await loadSlots();
     }
     setSaving(false);
+  }
+
+  async function submitCancellation(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!client || !slug) return;
+    setCanceling(true);
+    setError("");
+    const { error: cancelError } = await client.rpc("agendamax_cancel_public_booking", {
+      p_slug: slug,
+      p_appointment_id: cancelAppointmentId.trim(),
+      p_customer_phone: cancelPhone.trim(),
+      p_cancellation_code: cancelCode.trim()
+    });
+    if (cancelError) {
+      setError(cancelError.message || "No pudimos validar la reserva.");
+    } else {
+      setSuccess("La reserva fue cancelada correctamente. El horario quedó liberado.");
+      setPageMode("cancel");
+      setCancelAppointmentId("");
+      setCancelPhone("");
+      setCancelCode("");
+    }
+    setCanceling(false);
   }
 
   const uniqueTimes = useMemo(
@@ -173,18 +205,47 @@ export default function PublicBookingPage() {
           {profile.description && <p>{profile.description}</p>}
         </div>
 
-        {success ? (
+        {pageMode === "home" && (
+          <div className="public-booking-home-actions">
+            <button type="button" className="public-booking-submit" onClick={() => { setPageMode("booking"); setSuccess(""); setError(""); }}>Agendar</button>
+            <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("cancel"); setSuccess(""); setError(""); }}>Cancelar agenda</button>
+          </div>
+        )}
+
+        {pageMode === "cancel" ? (
+          success ? (
+            <div className="public-booking-success">
+              <div className="public-success-icon">✓</div>
+              <h2>Reserva cancelada</h2>
+              <p>{success}</p>
+              <button type="button" onClick={() => { setPageMode("home"); setSuccess(""); }}>Volver al inicio</button>
+            </div>
+          ) : (
+            <form className="public-booking-form" onSubmit={submitCancellation}>
+              <div className="public-booking-step"><span>!</span><div><h2>Cancelar una reserva</h2><p>Ingresá los datos de tu comprobante de reserva.</p></div></div>
+              <label className="public-booking-field">Código de reserva (identificador)<input value={cancelAppointmentId} onChange={event => setCancelAppointmentId(event.target.value)} required placeholder="Identificador de la reserva" /></label>
+              <label className="public-booking-field">WhatsApp utilizado al reservar<input type="tel" value={cancelPhone} onChange={event => setCancelPhone(event.target.value)} required placeholder="Tu número de WhatsApp" /></label>
+              <label className="public-booking-field">Código privado de cancelación<input value={cancelCode} onChange={event => setCancelCode(event.target.value.toUpperCase())} required maxLength={18} placeholder="Código recibido al reservar" /></label>
+              {error && <p className="public-booking-error">{error}</p>}
+              <button className="public-booking-submit" type="submit" disabled={canceling}>{canceling ? "Validando…" : "Confirmar cancelación"}</button>
+              <button type="button" className="public-booking-home-cancel" onClick={() => { setPageMode("home"); setError(""); }}>Volver</button>
+            </form>
+          )
+        ) : pageMode === "booking" && success ? (
           <div className="public-booking-success">
             <div className="public-success-icon">✓</div>
             <h2>¡Recibimos tu solicitud!</h2>
             <p>{success}</p>
             {assignedStaff && <p>Profesional asignado: <strong>{assignedStaff}</strong></p>}
+            {bookingId && <p>Identificador de reserva: <strong>{bookingId}</strong></p>}
+            {cancellationCode && <p>Tu código privado para cancelar: <strong>{cancellationCode}</strong></p>}
+            <p>Guardá estos dos códigos. Los necesitarás junto con tu WhatsApp si querés cancelar la reserva.</p>
             <p>El negocio se comunicará contigo para confirmar el turno.</p>
-            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); }}>Solicitar otro turno</button>
+            <button type="button" onClick={() => { setSuccess(""); setAssignedStaff(""); setBookingId(""); setCancellationCode(""); setPageMode("home"); }}>Volver al inicio</button>
           </div>
-        ) : profile.services.length === 0 ? (
+        ) : pageMode === "booking" && profile.services.length === 0 ? (
           <div className="public-booking-empty">Este negocio todavía no tiene servicios disponibles para reservar.</div>
-        ) : (
+        ) : pageMode === "booking" ? (
           <form className="public-booking-form" onSubmit={submitBooking}>
             <div className="public-booking-step"><span>1</span><div><h2>Elegí un servicio</h2><p>Seleccioná qué servicio necesitás.</p></div></div>
             <div className="public-service-options">
@@ -223,7 +284,7 @@ export default function PublicBookingPage() {
             <button className="public-booking-submit" type="submit" disabled={saving || !selectedTime || !selectedService}>{saving ? "Enviando solicitud…" : "Solicitar reserva"}</button>
             <p className="public-booking-disclaimer">Tu turno quedará pendiente hasta que el negocio lo confirme.</p>
           </form>
-        )}
+        ) : null}
         <footer className="public-booking-footer">Reservas online con AgendaMax</footer>
       </section>
     </main>
