@@ -7,6 +7,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 type Appearance = {
   theme_style: "minimal" | "classic" | "visual";
+  font_family: "modern" | "elegant" | "rounded" | "classic" | "system" | "mono";
   primary_color: string;
   secondary_color: string;
   background_color: string;
@@ -17,7 +18,7 @@ type Appearance = {
   description: string;
 };
 const defaults: Appearance = {
-  theme_style: "classic", primary_color: "#16845c", secondary_color: "#e5f3eb",
+  theme_style: "classic", font_family: "modern", primary_color: "#16845c", secondary_color: "#e5f3eb",
   background_color: "#f2f7f4", logo_url: "", cover_url: "", display_name: "Mi negocio",
   category: "Servicios", description: ""
 };
@@ -49,11 +50,12 @@ export default function PublicAppearancePage() {
       if (businessError || !business) { setError(businessError?.message || "No encontramos tu negocio."); setLoading(false); return; }
       setBusinessId(business.id); setBusinessName(business.name);
       const { data: profile, error: profileError } = await supabase.from("business_public_profiles")
-        .select("theme_style,primary_color,secondary_color,background_color,logo_url,cover_url,display_name,category,description")
+        .select("theme_style,font_family,primary_color,secondary_color,background_color,logo_url,cover_url,display_name,category,description")
         .eq("business_id", business.id).maybeSingle();
       if (profileError) setError("No pudimos cargar la apariencia: " + profileError.message);
       else if (profile) setAppearance({
         theme_style: profile.theme_style || "classic",
+        font_family: profile.font_family || "modern",
         primary_color: profile.primary_color || defaults.primary_color,
         secondary_color: profile.secondary_color || defaults.secondary_color,
         background_color: profile.background_color || defaults.background_color,
@@ -98,6 +100,7 @@ export default function PublicAppearancePage() {
     setSaving(true); setError(""); setMessage("");
     const { error: saveError } = await client.from("business_public_profiles").update({
       theme_style: appearance.theme_style,
+      font_family: appearance.font_family,
       primary_color: appearance.primary_color,
       secondary_color: appearance.secondary_color,
       background_color: appearance.background_color,
@@ -114,7 +117,9 @@ export default function PublicAppearancePage() {
     router.replace("/ingresar");
   }
 
+  const fontStacks = { modern: "Arial, Helvetica, sans-serif", elegant: "Georgia, serif", rounded: "'Trebuchet MS', Arial, sans-serif", classic: "Verdana, Geneva, sans-serif", system: "system-ui, sans-serif", mono: "'Courier New', monospace" };
   const previewStyle = {
+    "--preview-font-family": fontStacks[appearance.font_family],
     "--preview-primary": appearance.primary_color,
     "--preview-secondary": appearance.secondary_color,
     "--preview-background": appearance.background_color
@@ -150,6 +155,20 @@ export default function PublicAppearancePage() {
                     <button type="button" className={appearance.theme_style === "classic" ? "selected" : ""} onClick={() => change("theme_style", "classic")}><strong>Clásico</strong><small>Equilibrado y profesional.</small></button>
                     <button type="button" className={appearance.theme_style === "visual" ? "selected" : ""} onClick={() => change("theme_style", "visual")}><strong>Visual</strong><small>Más protagonismo para imágenes y colores.</small></button>
                   </div>
+                </div>
+                <div className="appearance-card">
+                  <h2>Tipo de letra</h2>
+                  <p>Elegí la tipografía que mejor represente la identidad de tu negocio.</p>
+                  <label className="appearance-font-picker">Familia tipográfica
+                    <select value={appearance.font_family} onChange={e => change("font_family", e.target.value as Appearance["font_family"])}>
+                      <option value="modern">Moderna — Arial</option>
+                      <option value="elegant">Elegante — Georgia</option>
+                      <option value="rounded">Amigable — Trebuchet MS</option>
+                      <option value="classic">Clásica — Verdana</option>
+                      <option value="system">Sistema — System UI</option>
+                      <option value="mono">Técnica — Courier New</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="appearance-card">
                   <h2>Colores</h2>
