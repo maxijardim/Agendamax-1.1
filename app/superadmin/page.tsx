@@ -19,6 +19,12 @@ type Access = {
   plan_code: "monthly" | "annual";
   admin_note: string | null;
 };
+type BillingSettings = {
+  monthly_price: number;
+  annual_price: number;
+  currency_code: "UYU" | "USD" | "EUR";
+  trial_days: number;
+};
 
 export default function SuperadminPage() {
   const [client, setClient] = useState<SupabaseClient | null>(null);
@@ -28,6 +34,8 @@ export default function SuperadminPage() {
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [billing, setBilling] = useState<BillingSettings>({ monthly_price: 0, annual_price: 0, currency_code: "UYU", trial_days: 10 });
+  const [savingBilling, setSavingBilling] = useState(false);
 
   const load = useCallback(async (supabase: SupabaseClient) => {
     setLoading(true);
@@ -43,12 +51,13 @@ export default function SuperadminPage() {
       setLoading(false);
       return;
     }
-    const [businessResult, accessResult] = await Promise.all([
+    const [businessResult, accessResult, settingsResult] = await Promise.all([
       supabase.from("businesses").select("id,name,email,category,plan_code,subscription_status,created_at").order("created_at", { ascending: false }),
-      supabase.from("business_access_control").select("business_id,access_mode,access_status,plan_code,admin_note")
+      supabase.from("business_access_control").select("business_id,access_mode,access_status,plan_code,admin_note"),
+      supabase.from("subscription_settings").select("monthly_price,annual_price,currency_code,trial_days").eq("id", 1).maybeSingle()
     ]);
-    if (businessResult.error || accessResult.error) {
-      setError("No pudimos cargar los negocios: " + (businessResult.error?.message || accessResult.error?.message));
+    if (businessResult.error || accessResult.error || settingsResult.error) {
+      setError("No pudimos cargar la administración: " + (businessResult.error?.message || accessResult.error?.message || settingsResult.error?.message));
       setLoading(false);
       return;
     }
@@ -56,6 +65,12 @@ export default function SuperadminPage() {
     const map: Record<string, Access> = {};
     (accessResult.data || []).forEach((item: Access) => { map[item.business_id] = item; });
     setAccess(map);
+    if (settingsResult.data) setBilling({
+      monthly_price: Number(settingsResult.data.monthly_price || 0),
+      annual_price: Number(settingsResult.data.annual_price || 0),
+      currency_code: settingsResult.data.currency_code,
+      trial_days: Number(settingsResult.data.trial_days ?? 10)
+    });
     setLoading(false);
   }, []);
 
@@ -101,6 +116,21 @@ export default function SuperadminPage() {
     setSaving("");
   }
 
+  async function saveBilling() {
+    if (!client) return;
+    setSavingBilling(true); setError(""); setMessage("");
+    const { data: auth } = await client.auth.getUser();
+    const { error: saveError } = await client.from("subscription_settings").upsert({
+      id: 1,
+      ...billing,
+      updated_by: auth.user?.id || null,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "id" });
+    if (saveError) setError("No se pudo guardar la configuración de planes: " + saveError.message);
+    else setMessage("Configuración de planes guardada correctamente.");
+    setSavingBilling(false);
+  }
+
   async function logout() {
     if (client) await client.auth.signOut();
     window.location.href = "/ingresar";
@@ -121,6 +151,29 @@ export default function SuperadminPage() {
           </div>
           {message && <p role="status" style={{ background: "#e9f7ef", padding: 12, borderRadius: 10 }}>{message}</p>}
           {error && <p role="alert" style={{ background: "#fff1f0", padding: 12, borderRadius: 10 }}>{error}</p>}
+          <section style={{ background: "white", border: "1px solid #e4e7ec", borderRadius: 16, padding: 18, marginBottom: 18 }}>
+            <h2 style={{ margin: "0 0 6px", fontSize: 20 }}>Planes y suscripciones</h2>
+            <p style={{ margin: "0 0 16px", color: "#667085", fontSize: 13 }}>Configurá los precios de referencia y la duración del período de prueba. Todavía no se realizan cobros automáticos.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Precio mensual
+                <input type="number" min="0" step="0.01" value={billing.monthly_price} onChange={e => setBilling(v => ({ ...v, monthly_price: Math.max(0, Number(e.target.value)) }))} style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Precio anual
+                <input type="number" min="0" step="0.01" value={billing.annual_price} onChange={e => setBilling(v => ({ ...v, annual_price: Math.max(0, Number(e.target.value)) }))} style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Moneda
+                <select value={billing.currency_code} onChange={e => setBilling(v => ({ ...v, currency_code: e.target.value as BillingSettings["currency_code"] }))} style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9, background: "white" }}>
+                  <option value="UYU">Pesos uruguayos (UYU)</option><option value="USD">Dólares (USD)</option><option value="EUR">Euros (EUR)</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 600 }}>Días de prueba
+                <input type="number" min="0" max="365" step="1" value={billing.trial_days} onChange={e => setBilling(v => ({ ...v, trial_days: Math.min(365, Math.max(0, Math.floor(Number(e.target.value)))) }))} style={{ padding: 11, border: "1px solid #d0d5dd", borderRadius: 9 }} />
+              </label>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+              <button onClick={() => void saveBilling()} disabled={savingBilling} style={{ border: 0, borderRadius: 10, padding: "11px 16px", background: "#17212b", color: "white", fontWeight: 700 }}>{savingBilling ? "Guardando…" : "Guardar planes"}</button>
+            </div>
+          </section>
           <section style={{ display: "grid", gap: 14 }}>
             {businesses.map(business => {
               const item = access[business.id] || { business_id: business.id, access_mode: "paid" as const, access_status: "enabled" as const, plan_code: business.plan_code, admin_note: "" };
