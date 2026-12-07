@@ -72,13 +72,13 @@ export default function SuperadminPage() {
     setAccess(current => ({
       ...current,
       [id]: {
-        business_id: id,
         access_mode: "paid",
         access_status: "enabled",
         plan_code: "monthly",
         admin_note: "",
         ...current[id],
-        ...patch
+        ...patch,
+        business_id: id
       }
     }));
   }
