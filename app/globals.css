@@ -950,3 +950,20 @@ footer {
   .public-business-heading{padding:26px 20px}
   .public-booking-home-actions{padding-bottom:26px}
 }
+
+/* AgendaMax Premium: identidad flexible y posición del logo por negocio */
+.public-business-heading.logo-left{text-align:left}
+.public-business-heading.logo-left img{margin-left:0;margin-right:auto}
+.public-business-heading.logo-left>p:last-child{margin-left:0;margin-right:auto}
+.public-business-heading.logo-center{text-align:center}
+.public-business-heading.logo-center img{margin-left:auto;margin-right:auto}
+.public-business-heading.logo-center>p:last-child{margin-left:auto;margin-right:auto}
+.public-business-heading.logo-right{text-align:right}
+.public-business-heading.logo-right img{margin-left:auto;margin-right:0}
+.public-business-heading.logo-right>p:last-child{margin-left:auto;margin-right:0}
+.appearance-logo-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.appearance-preview-brand.logo-left{justify-content:flex-start;text-align:left}
+.appearance-preview-brand.logo-center{justify-content:center;text-align:center;flex-direction:column;gap:6px}
+.appearance-preview-brand.logo-right{justify-content:flex-end;text-align:right}
+.appearance-preview-brand.logo-right strong{order:-1}
+@media(max-width:560px){.appearance-logo-options{grid-template-columns:1fr}}
