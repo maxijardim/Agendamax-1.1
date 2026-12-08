@@ -33,6 +33,8 @@ export default function PanelPage() {
   const [subscriptionInfo, setSubscriptionInfo] = useState<SubscriptionInfo | null>(null);
   const [accessInfo, setAccessInfo] = useState<AccessInfo | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  const [showInbox, setShowInbox] = useState(false);
   const [servicesCount, setServicesCount] = useState(0);
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -79,16 +81,18 @@ export default function PanelPage() {
       const [subscriptionResult, accessResult, announcementsResult] = await Promise.all([
         client.from("business_subscription_details").select("trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status").eq("business_id", data.id).maybeSingle(),
         client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle(),
-        client.from("platform_announcements").select("id,title,body,announcement_type,published_at,created_at").eq("is_published", true).order("published_at", { ascending: false }).limit(8)
+        client.from("platform_announcements").select("id,title,body,announcement_type,published_at,created_at").eq("is_published", true).order("published_at", { ascending: false }).limit(8),
+        client.from("business_announcement_reads").select("announcement_id").eq("business_id", data.id)
       ]);
-      if (subscriptionResult.error || accessResult.error || announcementsResult.error) {
-        setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message || announcementsResult.error?.message));
+      if (subscriptionResult.error || accessResult.error || announcementsResult.error || readsResult.error) {
+        setError("No pudimos cargar los datos de tu plan: " + (subscriptionResult.error?.message || accessResult.error?.message || announcementsResult.error?.message || readsResult.error?.message));
         setLoading(false);
         return;
       }
       setSubscriptionInfo(subscriptionResult.data as SubscriptionInfo | null);
       setAccessInfo(accessResult.data as AccessInfo | null);
       setAnnouncements((announcementsResult.data || []) as Announcement[]);
+      setReadAnnouncementIds((readsResult.data || []).map((item: { announcement_id: string }) => item.announcement_id));
 
       const { data: publicProfile, error: profileError } = await client
         .from("business_public_profiles")
@@ -151,6 +155,16 @@ export default function PanelPage() {
     router.replace("/ingresar");
   }
 
+  async function markAnnouncementRead(item: Announcement) {
+    if (!supabase || !business || readAnnouncementIds.includes(item.id)) return;
+    const { error: readError } = await supabase.from("business_announcement_reads").insert({ business_id: business.id, announcement_id: item.id });
+    if (readError) {
+      setError("No pudimos marcar el mensaje como leído: " + readError.message);
+      return;
+    }
+    setReadAnnouncementIds(current => [...current, item.id]);
+  }
+
   const trialDate = business?.trial_ends_at
     ? new Date(business.trial_ends_at).toLocaleDateString("es-UY")
     : "—";
@@ -178,8 +192,36 @@ export default function PanelPage() {
       <section className="dashboard-main" id="inicio">
         <header className="dashboard-topbar">
           <div><span className="topbar-caption">ESPACIO DE TRABAJO</span><strong>{business?.name || "Mi negocio"}</strong></div>
-          <div className="user-avatar">N</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button type="button" onClick={() => setShowInbox(value => !value)} aria-label="Abrir casilla de mensajes" style={{ position: "relative", width: 44, height: 44, borderRadius: 14, border: "1px solid #e4e7ec", background: "white", color: "#344054", fontSize: 22, cursor: "pointer" }}>
+              ♧
+              {announcements.filter(item => !readAnnouncementIds.includes(item.id)).length > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 20, height: 20, padding: "0 5px", borderRadius: 20, background: "#e5484d", color: "white", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid white" }}>{announcements.filter(item => !readAnnouncementIds.includes(item.id)).length}</span>}
+            </button>
+            <div className="user-avatar">N</div>
+          </div>
         </header>
+        {showInbox && <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(16,24,40,.35)", display: "flex", justifyContent: "flex-end" }} onClick={() => setShowInbox(false)}>
+          <section role="dialog" aria-modal="true" aria-label="Casilla de mensajes" onClick={event => event.stopPropagation()} style={{ width: "min(100%, 430px)", height: "100%", overflowY: "auto", background: "white", padding: 22, boxShadow: "-12px 0 35px rgba(16,24,40,.16)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+              <div><span className="welcome-kicker">CENTRO DE NOTIFICACIONES</span><h2 style={{ margin: "5px 0 0" }}>Casilla de mensajes</h2></div>
+              <button type="button" onClick={() => setShowInbox(false)} aria-label="Cerrar casilla" style={{ border: "1px solid #e4e7ec", background: "white", borderRadius: 10, width: 38, height: 38, fontSize: 20 }}>×</button>
+            </div>
+            <p style={{ color: "#667085", fontSize: 13, margin: "8px 0 18px" }}>{announcements.filter(item => !readAnnouncementIds.includes(item.id)).length} mensaje(s) sin leer.</p>
+            {announcements.length ? <div style={{ display: "grid", gap: 12 }}>
+              {announcements.map(item => {
+                const isRead = readAnnouncementIds.includes(item.id);
+                return <article key={item.id} style={{ border: "1px solid " + (isRead ? "#eaecf0" : "#b2ddff"), background: isRead ? "white" : "#f5faff", borderRadius: 13, padding: 14 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><strong style={{ fontSize: 14 }}>{item.title}</strong>{!isRead && <span style={{ width: 8, height: 8, borderRadius: 10, background: "#1685d1", flexShrink: 0 }} />}</div>
+                  <p style={{ fontSize: 13, lineHeight: 1.5, whiteSpace: "pre-wrap", margin: "8px 0" }}>{item.body}</p>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <small style={{ color: "#667085" }}>{new Date(item.published_at || item.created_at).toLocaleDateString("es-UY")}</small>
+                    {isRead ? <small style={{ color: "#667085" }}>Leído</small> : <button type="button" onClick={() => void markAnnouncementRead(item)} style={{ border: 0, borderRadius: 8, background: "#eaf4ff", color: "#175cd3", padding: "7px 10px", fontWeight: 700, fontSize: 12 }}>Marcar como leído</button>}
+                  </div>
+                </article>;
+              })}
+            </div> : <div style={{ padding: 24, textAlign: "center", color: "#667085", border: "1px dashed #d0d5dd", borderRadius: 12 }}>Todavía no tenés mensajes.</div>}
+          </section>
+        </div>}
 
         <div className="dashboard-content">
           {loading ? (
