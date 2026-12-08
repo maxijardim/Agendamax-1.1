@@ -78,7 +78,7 @@ export default function PanelPage() {
       }
 
       setBusiness(data as Business);
-      const [subscriptionResult, accessResult, announcementsResult] = await Promise.all([
+      const [subscriptionResult, accessResult, announcementsResult, readsResult] = await Promise.all([
         client.from("business_subscription_details").select("trial_started_at,trial_ends_at,subscription_started_at,subscription_ends_at,payment_status").eq("business_id", data.id).maybeSingle(),
         client.from("business_access_control").select("access_mode,access_status,plan_code").eq("business_id", data.id).maybeSingle(),
         client.from("platform_announcements").select("id,title,body,announcement_type,published_at,created_at").eq("is_published", true).order("published_at", { ascending: false }).limit(8),
@@ -194,7 +194,7 @@ export default function PanelPage() {
           <div><span className="topbar-caption">ESPACIO DE TRABAJO</span><strong>{business?.name || "Mi negocio"}</strong></div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button type="button" onClick={() => setShowInbox(value => !value)} aria-label="Abrir casilla de mensajes" style={{ position: "relative", width: 44, height: 44, borderRadius: 14, border: "1px solid #e4e7ec", background: "white", color: "#344054", fontSize: 22, cursor: "pointer" }}>
-              ♧
+              🔔
               {announcements.filter(item => !readAnnouncementIds.includes(item.id)).length > 0 && <span style={{ position: "absolute", top: -6, right: -6, minWidth: 20, height: 20, padding: "0 5px", borderRadius: 20, background: "#e5484d", color: "white", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid white" }}>{announcements.filter(item => !readAnnouncementIds.includes(item.id)).length}</span>}
             </button>
             <div className="user-avatar">N</div>
