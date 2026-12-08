@@ -158,7 +158,7 @@ export default function PanelPage() {
   return (
     <main className="dashboard-page">
       <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand"><span className="brand-mark">A</span><span>AgendaMax<small>Panel de negocio</small></span></Link>
+        <Link href="/panel" className="dashboard-brand"><span className="brand-mark">A</span><span>AgendaMax<small>Panel de negocio</small></span></Link>
         <div className="sidebar-label">MENÚ PRINCIPAL</div>
         <a className="sidebar-link active" href="#inicio"><span>▦</span> Inicio</a>
         <Link className="sidebar-link" href="/panel/agenda"><span>▣</span> Agenda</Link>
