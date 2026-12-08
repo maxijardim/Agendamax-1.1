@@ -78,7 +78,7 @@ export default function SuperadminPage() {
     setError("");
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) {
-      window.location.href = "/ingresar";
+      window.location.href = "/ingresar?destino=admin";
       return;
     }
     const role = auth.user.app_metadata?.role;
