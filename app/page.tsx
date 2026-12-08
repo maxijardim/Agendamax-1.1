@@ -39,7 +39,7 @@ export default function Home() {
               Registrá tu negocio
             </a>
             <a href="/ingresar?destino=negocio" className="secondary-button">
-              Ya tengo una cuenta
+              Tengo negocio
             </a>
             <a href="#reservar" className="secondary-button">
               Ya tengo el enlace de mi negocio
