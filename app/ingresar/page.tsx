@@ -53,6 +53,20 @@ export default function IngresarPage() {
     }
 
     const user = sessionUser;
+
+    // El destino depende del acceso elegido en la portada.
+    const destino = new URLSearchParams(window.location.search).get("destino");
+    if (destino === "admin") {
+      if (user.app_metadata?.role !== "superadmin") {
+        setMensaje("Esta cuenta no tiene permisos de superadministrador.");
+        setEnviando(false);
+        return;
+      }
+      setMensaje("¡Bienvenido/a! Abriendo el panel de superadministrador…");
+      router.replace("/superadmin");
+      setEnviando(false);
+      return;
+    }
     const { data: existingBusiness, error: lookupError } = await supabase
       .from("businesses")
       .select("id, name, slug")
