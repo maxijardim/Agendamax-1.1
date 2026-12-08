@@ -55,6 +55,7 @@ export default function PanelPage() {
 
     const client = createClient(url, key);
     setSupabase(client);
+    let notificationChannel: ReturnType<typeof client.channel> | null = null;
 
     async function loadPanel() {
       const { data: sessionData } = await client.auth.getSession();
@@ -93,6 +94,28 @@ export default function PanelPage() {
       setAccessInfo(accessResult.data as AccessInfo | null);
       setAnnouncements((announcementsResult.data || []) as Announcement[]);
       setReadAnnouncementIds((readsResult.data || []).map((item: { announcement_id: string }) => item.announcement_id));
+
+      // Mantiene la campana y la casilla sincronizadas sin recargar el panel.
+      notificationChannel = client
+        .channel("business-notifications-" + data.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "platform_announcements" }, async () => {
+          const { data: latestAnnouncements, error: latestError } = await client
+            .from("platform_announcements")
+            .select("id,title,body,announcement_type,published_at,created_at")
+            .eq("is_published", true)
+            .order("published_at", { ascending: false })
+            .limit(8);
+          if (!latestError && latestAnnouncements) {
+            setAnnouncements(latestAnnouncements as Announcement[]);
+          }
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "business_announcement_reads", filter: "business_id=eq." + data.id }, (payload) => {
+          const announcementId = (payload.new as { announcement_id?: string }).announcement_id;
+          if (announcementId) {
+            setReadAnnouncementIds(current => current.includes(announcementId) ? current : [...current, announcementId]);
+          }
+        })
+        .subscribe();
 
       const { data: publicProfile, error: profileError } = await client
         .from("business_public_profiles")
@@ -135,6 +158,9 @@ export default function PanelPage() {
     }
 
     loadPanel();
+    return () => {
+      if (notificationChannel) void client.removeChannel(notificationChannel);
+    };
   }, [router]);
 
   async function togglePublicProfile() {
