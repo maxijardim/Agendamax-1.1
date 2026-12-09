@@ -972,3 +972,34 @@ footer {
 /* Acceso discreto reservado al superadministrador */
 .superadmin-entry{display:block;width:max-content;margin:10px auto 0;color:rgba(255,255,255,.42);font-size:10px;font-weight:400;text-decoration:none;letter-spacing:.02em}
 .superadmin-entry:hover{color:rgba(255,255,255,.72);text-decoration:underline}
+
+
+/* Ajustes de lectura y pantalla completa en móviles para la página pública */
+@media(max-width:600px){
+  .public-booking-page{width:100%;min-height:100dvh;padding:0;align-items:stretch}
+  .public-booking-card{width:100%;max-width:none;min-height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .public-booking-brand{padding:18px 22px;font-size:15px}
+  .public-booking-mark{width:42px;height:42px}
+  .public-booking-cover{height:clamp(170px,30vh,250px)}
+  .public-business-heading{padding:32px 24px 28px}
+  .public-business-heading h1{font-size:clamp(30px,8vw,38px);line-height:1.12}
+  .public-business-heading>p:last-child{font-size:16px;line-height:1.6}
+  .public-booking-eyebrow{font-size:12px}
+  .public-booking-form{padding:8px 22px 32px}
+  .public-booking-step h2{font-size:21px}
+  .public-booking-step p{font-size:15px}
+  .public-service-option{min-height:82px;padding:18px;font-size:16px}
+  .public-service-option small{font-size:14px}
+  .public-booking-field{font-size:15px}
+  .public-booking-field input,.public-booking-field textarea,.public-booking-select{min-height:54px;padding:14px;font-size:16px}
+  .public-slot-grid button{min-height:50px;font-size:16px}
+  .public-calendar-grid:not(.public-calendar-weekdays) button{font-size:16px}
+  .public-calendar-weekdays span{font-size:13px}
+  .public-booking-submit,.public-booking-success button,.public-booking-home-actions button,.public-booking-home-cancel{min-height:56px;font-size:16px}
+  .public-booking-home-actions{padding:10px 22px 32px}
+  .public-booking-success{padding:42px 24px}
+  .public-booking-success h2{font-size:28px}
+  .public-booking-success p{font-size:16px}
+  .public-booking-disclaimer{font-size:13px}
+  .public-booking-footer{font-size:12px;padding:18px}
+}

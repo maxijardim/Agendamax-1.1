@@ -7,7 +7,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 type Appearance = {
   theme_style: "minimal" | "classic" | "visual";
-  font_family: "modern" | "elegant" | "rounded" | "classic" | "system" | "mono";
+  font_family: "modern" | "elegant" | "rounded" | "classic" | "system" | "mono" | "editorial" | "humanist" | "geometric" | "book" | "serif" | "clean";
   logo_position: "left" | "center" | "right";
   primary_color: string;
   secondary_color: string;
@@ -120,7 +120,7 @@ export default function PublicAppearancePage() {
     router.replace("/ingresar");
   }
 
-  const fontStacks = { modern: "Arial, Helvetica, sans-serif", elegant: "Georgia, serif", rounded: "'Trebuchet MS', Arial, sans-serif", classic: "Verdana, Geneva, sans-serif", system: "system-ui, sans-serif", mono: "'Courier New', monospace" };
+  const fontStacks: Record<Appearance["font_family"], string> = { modern: "Arial, Helvetica, sans-serif", elegant: "Georgia, serif", rounded: "'Trebuchet MS', Arial, sans-serif", classic: "Verdana, Geneva, sans-serif", system: "system-ui, sans-serif", mono: "'Courier New', monospace", editorial: "'Palatino Linotype', Palatino, serif", humanist: "Tahoma, Geneva, sans-serif", geometric: "'Century Gothic', Futura, sans-serif", book: "'Book Antiqua', Palatino, serif", serif: "'Times New Roman', Times, serif", clean: "Inter, 'Segoe UI', sans-serif" };
   const previewStyle = {
     "--preview-font-family": fontStacks[appearance.font_family],
     "--preview-primary": appearance.primary_color,
@@ -170,6 +170,12 @@ export default function PublicAppearancePage() {
                       <option value="classic">Clásica — Verdana</option>
                       <option value="system">Sistema — System UI</option>
                       <option value="mono">Técnica — Courier New</option>
+                      <option value="editorial">Editorial — Palatino</option>
+                      <option value="humanist">Humanista — Tahoma</option>
+                      <option value="geometric">Geométrica — Century Gothic</option>
+                      <option value="book">Libro — Book Antiqua</option>
+                      <option value="serif">Tradicional — Times New Roman</option>
+                      <option value="clean">Limpia — Inter / Segoe UI</option>
                     </select>
                   </label>
                 </div>
