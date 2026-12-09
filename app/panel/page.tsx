@@ -207,6 +207,7 @@ export default function PanelPage() {
         <Link className="sidebar-link" href="/panel/personal"><span>♙</span> Personal y profesionales</Link>
         <Link className="sidebar-link" href="/panel/excepciones"><span>▣</span> Excepciones y cierres</Link>
         <Link className="sidebar-link" href="/panel/clientes"><span>♙</span> Clientes</Link>
+        <Link className="sidebar-link" href="/panel/ingresos"><span>▤</span> Ingresos y contabilidad</Link>
         <a className="sidebar-link" href="#negocio"><span>⚙</span> Mi negocio</a>
         <Link className="sidebar-link" href="/panel/configuracion-reservas"><span>✓</span> Confirmación de reservas</Link>
         <div className="sidebar-bottom">
@@ -331,6 +332,7 @@ export default function PanelPage() {
               <div className="quick-grid">
                 <Link href="/panel/agenda" className="quick-card"><span className="quick-icon">▣</span><strong>Ver agenda</strong><p>Consultá y organizá tus turnos.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/clientes" className="quick-card"><span className="quick-icon">♙</span><strong>Clientes</strong><p>Consultá contactos, visitas e ingresos mensuales.</p><span className="quick-arrow">→</span></Link>
+                <Link href="/panel/ingresos" className="quick-card"><span className="quick-icon">▤</span><strong>Ingresos y contabilidad</strong><p>Consultá ingresos estimados y el rendimiento de tus servicios.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/servicios" className="quick-card"><span className="quick-icon">✳</span><strong>Configurar servicios</strong><p>Agregá servicios, duración y precios.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/horarios" className="quick-card"><span className="quick-icon">◷</span><strong>Definir horarios</strong><p>Establecé tus días y horas de atención.</p><span className="quick-arrow">→</span></Link>
                 <Link href="/panel/configuracion-reservas" className="quick-card"><span className="quick-icon">✓</span><strong>Confirmación de reservas</strong><p>Elegí si los turnos se confirman automáticamente o de forma manual.</p><span className="quick-arrow">→</span></Link>
