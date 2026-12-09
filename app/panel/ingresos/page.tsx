@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
@@ -42,13 +42,15 @@ export default function IncomePage() {
       }
       setBusinessName(business.name);
       setCurrency(business.currency_code || "UYU");
-      const [appointmentResult, serviceResult] = await Promise.all([
-        client.from("appointments").select("id,service_id,starts_at,status")
-          .eq("business_id", business.id).order("starts_at", { ascending: false }).limit(10000),
-        client.from("services").select("id,name,price").eq("business_id", business.id)
+      const [serviceResult, ...appointmentPages] = await Promise.all([
+        client.from("services").select("id,name,price").eq("business_id", business.id),
+        ...Array.from({ length: 10 }, (_, page) => client.from("appointments")
+          .select("id,service_id,starts_at,status").eq("business_id", business.id)
+          .order("starts_at", { ascending: false }).range(page * 1000, page * 1000 + 999))
       ]);
-      if (appointmentResult.error) setError("No pudimos cargar los turnos: " + appointmentResult.error.message);
-      else setAppointments((appointmentResult.data || []) as Appointment[]);
+      const failedPage = appointmentPages.find(result => result.error);
+      if (failedPage?.error) setError("No pudimos cargar los turnos: " + failedPage.error.message);
+      else setAppointments(appointmentPages.flatMap(result => result.data || []) as Appointment[]);
       if (serviceResult.error) setError("No pudimos cargar los servicios: " + serviceResult.error.message);
       else setServices((serviceResult.data || []) as Service[]);
       setLoading(false);
@@ -86,7 +88,7 @@ export default function IncomePage() {
     router.replace("/ingresar");
   }
 
-  const panelStyle: React.CSSProperties = { background: "#fff", border: "1px solid #e1eae4", borderRadius: 14, padding: 18, minWidth: 0 };
+  const panelStyle: CSSProperties = { background: "#fff", border: "1px solid #e1eae4", borderRadius: 14, padding: 18, minWidth: 0 };
   const muted: React.CSSProperties = { color: "#718278", fontSize: 12 };
   const barTrack: React.CSSProperties = { height: 10, borderRadius: 20, background: "#edf2ee", overflow: "hidden" };
 
