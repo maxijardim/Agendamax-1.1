@@ -34,6 +34,7 @@ begin
       values (new.id, 'confirmation')
       on conflict (appointment_id, notification_type) do nothing;
     elsif new.status = 'canceled'
+       and tg_op = 'UPDATE'
        and old.status is distinct from new.status then
       insert into public.whatsapp_notification_outbox(appointment_id, notification_type)
       values (new.id, 'cancellation')
@@ -61,11 +62,11 @@ begin
   insert into public.whatsapp_notification_outbox(appointment_id, notification_type)
   select a.id, 'reminder'
   from public.appointments a
-  join public.businesses b on b.id = a.business_id
+  join public.business_public_profiles p on p.business_id = a.business_id
   where a.status = 'confirmed'
     and a.whatsapp_notifications_opt_in = true
-    and (a.starts_at at time zone coalesce(b.timezone, 'America/Montevideo'))::date
-        = (now() at time zone coalesce(b.timezone, 'America/Montevideo'))::date + 1
+    and (a.starts_at at time zone coalesce(p.timezone, 'America/Montevideo'))::date
+        = (now() at time zone coalesce(p.timezone, 'America/Montevideo'))::date + 1
   on conflict (appointment_id, notification_type) do nothing;
 
   get diagnostics v_count = row_count;
