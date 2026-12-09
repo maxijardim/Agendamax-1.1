@@ -53,6 +53,7 @@ export default function PublicBookingPage() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerNote, setCustomerNote] = useState("");
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -148,7 +149,8 @@ export default function PublicBookingPage() {
       p_customer_name: customerName.trim(),
       p_customer_phone: customerPhone.trim(),
       p_customer_email: customerEmail.trim() || null,
-      p_customer_note: customerNote.trim() || null
+      p_customer_note: customerNote.trim() || null,
+      p_whatsapp_opt_in: whatsappOptIn
     });
     if (bookingError) {
       setError(bookingError.message || "No pudimos registrar la solicitud. Elegí otro horario.");
@@ -164,6 +166,7 @@ export default function PublicBookingPage() {
       setCustomerPhone("");
       setCustomerEmail("");
       setCustomerNote("");
+      setWhatsappOptIn(false);
       setSelectedTime("");
       await loadSlots();
     }
@@ -347,6 +350,7 @@ export default function PublicBookingPage() {
               <label className="public-booking-field">Nombre y apellido<input value={customerName} onChange={event => setCustomerName(event.target.value)} maxLength={120} required placeholder="Tu nombre" /></label>
               <label className="public-booking-field">WhatsApp<input type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={event => setCustomerPhone(event.target.value)} maxLength={40} required placeholder="Ej. +598 99 123 456" /><small>Usaremos este número para comunicarnos sobre tu reserva y enviarte avisos.</small></label>
               <label className="public-booking-field">Correo electrónico (opcional)<input type="email" value={customerEmail} onChange={event => setCustomerEmail(event.target.value)} maxLength={160} placeholder="tu@correo.com" /></label>
+              <label className="public-booking-field" style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}><input type="checkbox" checked={whatsappOptIn} onChange={event => setWhatsappOptIn(event.target.checked)} style={{ width: "18px", height: "18px", marginTop: "2px", flexShrink: 0 }} /><span>Acepto recibir por WhatsApp confirmaciones, cancelaciones y recordatorios de mi reserva. Esta autorización es opcional.</span></label>
               <label className="public-booking-field">Mensaje (opcional)<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} rows={3} maxLength={500} placeholder="Información adicional" /></label>
               {error && <p className="public-booking-error">{error}</p>}
               <div className="public-booking-navigation">
