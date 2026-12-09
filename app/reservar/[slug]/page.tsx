@@ -162,6 +162,13 @@ export default function PublicBookingPage() {
       setBookingCode(result?.booking_code || "");
       setCancellationCode(result?.cancellation_code || "");
       setSuccess(result?.status === "confirmed" ? "¡Tu reserva quedó confirmada automáticamente!" : "¡Solicitud enviada! El negocio debe confirmar tu reserva.");
+      if (whatsappOptIn && result?.status === "confirmed" && result?.appointment_id) {
+        void fetch("/api/whatsapp/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appointment_id: result.appointment_id })
+        }).catch(() => undefined);
+      }
       setCustomerName("");
       setCustomerPhone("");
       setCustomerEmail("");
@@ -178,7 +185,7 @@ export default function PublicBookingPage() {
     if (!client || !slug) return;
     setCanceling(true);
     setError("");
-    const { error: cancelError } = await client.rpc("agendamax_cancel_public_booking", {
+    const { data: cancellationData, error: cancelError } = await client.rpc("agendamax_cancel_public_booking", {
       p_slug: slug,
       p_booking_code: cancelBookingCode.trim().toUpperCase(),
       p_customer_phone: cancelPhone.trim(),
@@ -187,6 +194,14 @@ export default function PublicBookingPage() {
     if (cancelError) {
       setError(cancelError.message || "No pudimos validar la reserva.");
     } else {
+      const canceledAppointmentId = (cancellationData as { appointment_id?: string } | null)?.appointment_id;
+      if (canceledAppointmentId) {
+        void fetch("/api/whatsapp/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appointment_id: canceledAppointmentId })
+        }).catch(() => undefined);
+      }
       setSuccess("La reserva fue cancelada correctamente. El horario quedó liberado.");
       setPageMode("cancel");
       setCancelBookingCode("");
