@@ -47,6 +47,7 @@ export default function CustomersPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [month, setMonth] = useState(monthValue);
   const [search, setSearch] = useState("");
+  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -117,6 +118,16 @@ export default function CustomersPage() {
   const filtered = monthlyCustomers.filter(customer =>
     (customer.name + " " + customer.phone).toLocaleLowerCase().includes(search.toLocaleLowerCase())
   );
+  const selectedCustomer = monthlyCustomers.find(customer => customer.key === selectedCustomerKey) || null;
+  const selectedHistory = selectedCustomer
+    ? appointments
+        .filter(appointment => {
+          const phone = phoneKey(appointment.customer_phone || "");
+          const key = phone || appointment.customer_name.trim().toLocaleLowerCase();
+          return key === selectedCustomer.key;
+        })
+        .sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime())
+    : [];
   const totalVisits = monthlyCustomers.reduce((sum, customer) => sum + customer.visits, 0);
   const totalRevenue = monthlyCustomers.reduce((sum, customer) => sum + customer.revenue, 0);
   const customerCount = monthlyCustomers.filter(customer => customer.visits > 0).length;
@@ -162,14 +173,29 @@ export default function CustomersPage() {
                 {filtered.map(customer => {
                   const digits = whatsappNumber(customer.phone);
                   return <tr key={customer.key}>
-                    <td><strong>{customer.name}</strong><small>{customer.services.length ? customer.services.join(", ") : "Sin visitas este mes"}</small></td>
+                    <td><button type="button" onClick={() => setSelectedCustomerKey(customer.key)} style={{ border: 0, background: "transparent", padding: 0, textAlign: "left", color: "#175cd3", cursor: "pointer", fontWeight: 750 }}>{customer.name}</button><small>{customer.services.length ? customer.services.join(", ") : "Sin visitas este mes"}</small></td>
                     <td>{customer.phone ? <a href={digits ? "https://wa.me/" + digits : undefined} target="_blank" rel="noreferrer">{customer.phone}</a> : "—"}</td>
                     <td>{customer.visits}</td><td>{money(customer.revenue, currency)}</td><td>{new Date(customer.lastVisit).toLocaleDateString("es-UY")}</td>
                   </tr>;
                 })}
               </tbody></table></div>
             )}
-            <p className="customer-note">Los ingresos se calculan con los precios configurados actualmente en los servicios. Para un registro contable histórico exacto, más adelante guardaremos el precio aplicado en cada reserva.</p>
+            {selectedCustomer && <section className="public-profile-panel" style={{ marginTop: 20, display: "block" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <div><span className="welcome-kicker">FICHA DEL CLIENTE</span><h2 style={{ margin: "5px 0" }}>{selectedCustomer.name}</h2><p style={{ margin: 0, color: "#667085" }}>{selectedCustomer.phone || "Sin teléfono registrado"}</p></div>
+                <button type="button" className="secondary-action" onClick={() => setSelectedCustomerKey(null)}>Cerrar ficha</button>
+              </div>
+              <div className="stats-grid" style={{ marginTop: 16 }}>
+                <article className="stat-card"><span>Visitas atendidas en {monthLabel}</span><strong>{selectedCustomer.visits}</strong></article>
+                <article className="stat-card"><span>Ingresos del mes</span><strong>{money(selectedCustomer.revenue, currency)}</strong></article>
+                <article className="stat-card"><span>Reservas en el historial</span><strong>{selectedHistory.length}</strong></article>
+              </div>
+              <h3 style={{ margin: "22px 0 10px" }}>Historial de reservas</h3>
+              {selectedHistory.length ? <div className="customer-table-wrap"><table className="customer-table"><thead><tr><th>Fecha</th><th>Servicio</th><th>Estado</th><th>Teléfono</th></tr></thead><tbody>
+                {selectedHistory.map(item => <tr key={item.id}><td>{new Date(item.starts_at).toLocaleString("es-UY", { dateStyle: "short", timeStyle: "short" })}</td><td>{serviceMap.get(item.service_id)?.name || "Servicio"}</td><td>{item.status === "completed" ? "Atendido" : item.status === "confirmed" ? "Confirmado" : item.status === "pending" ? "Pendiente" : item.status === "canceled" ? "Cancelado" : item.status === "rejected" ? "Rechazado" : item.status}</td><td>{item.customer_phone || "—"}</td></tr>)}
+              </tbody></table></div> : <p style={{ color: "#667085" }}>Este cliente todavía no tiene reservas en el historial.</p>}
+            </section>}
+            <p className="customer-note">Los ingresos se calculan con los precios configurados actualmente en los servicios y solo cuentan turnos marcados como atendidos.</p>
           </>}
         </div>
       </section>
