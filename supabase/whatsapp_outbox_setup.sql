@@ -75,3 +75,44 @@ $$;
 
 revoke all on function public.agendamax_enqueue_whatsapp_reminders() from public, anon, authenticated;
 grant execute on function public.agendamax_enqueue_whatsapp_reminders() to service_role;
+
+
+-- Devuelve el ID cancelado para que la página pública pueda activar el procesador.
+create or replace function public.agendamax_cancel_public_booking(
+  p_slug text,
+  p_booking_code text,
+  p_customer_phone text,
+  p_cancellation_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_canceled_id uuid;
+begin
+  update public.appointments a
+  set status = 'canceled'
+  from public.business_public_profiles p
+  where a.public_booking_code = upper(trim(coalesce(p_booking_code, '')))
+    and p.business_id = a.business_id
+    and p.slug = lower(trim(p_slug))
+    and regexp_replace(coalesce(a.customer_phone, ''), '[^0-9]', '', 'g')
+        = regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g')
+    and a.cancellation_code_hash = encode(
+      digest(upper(trim(coalesce(p_cancellation_code, ''))), 'sha256'), 'hex'
+    )
+    and a.status in ('pending', 'confirmed')
+  returning a.id into v_canceled_id;
+
+  if v_canceled_id is null then
+    raise exception 'No pudimos validar la reserva. Revisá los datos o comunicate con el negocio.';
+  end if;
+
+  return jsonb_build_object('success', true, 'appointment_id', v_canceled_id);
+end;
+$$;
+
+revoke all on function public.agendamax_cancel_public_booking(text,text,text,text) from public;
+grant execute on function public.agendamax_cancel_public_booking(text,text,text,text) to anon, authenticated;
