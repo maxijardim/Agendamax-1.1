@@ -89,8 +89,8 @@ export default function IncomePage() {
   }
 
   const panelStyle: CSSProperties = { background: "#fff", border: "1px solid #e1eae4", borderRadius: 14, padding: 18, minWidth: 0 };
-  const muted: React.CSSProperties = { color: "#718278", fontSize: 12 };
-  const barTrack: React.CSSProperties = { height: 10, borderRadius: 20, background: "#edf2ee", overflow: "hidden" };
+  const muted: CSSProperties = { color: "#718278", fontSize: 12 };
+  const barTrack: CSSProperties = { height: 10, borderRadius: 20, background: "#edf2ee", overflow: "hidden" };
 
   return (
     <main className="dashboard-page">
