@@ -80,11 +80,18 @@ async function processItem(item: QueueItem) {
       return { skipped: true };
     }
 
+    const profiles = await db(
+      "business_public_profiles?business_id=eq." + encodeURIComponent(appointment.business_id) + "&select=display_name,timezone",
+    ) as Array<{ display_name: string; timezone: string | null }>;
+    const profile = profiles?.[0];
     const businesses = await db(
-      "businesses?id=eq." + encodeURIComponent(appointment.business_id) + "&select=name,timezone",
-    ) as Business[];
-    const business = businesses?.[0];
-    if (!business) throw new Error("No se encontró el negocio de la reserva.");
+      "businesses?id=eq." + encodeURIComponent(appointment.business_id) + "&select=name",
+    ) as Array<{ name: string }>;
+    const business = {
+      name: profile?.display_name || businesses?.[0]?.name || "",
+      timezone: profile?.timezone || "America/Montevideo",
+    };
+    if (!business.name) throw new Error("No se encontró el nombre público del negocio.");
 
     const phone = normalizePhone(appointment.customer_phone);
     if (!phone) throw new Error("El teléfono no tiene un formato internacional válido.");
