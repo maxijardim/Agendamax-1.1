@@ -15,7 +15,7 @@ function jsonError(message: string, status = 500) {
 }
 
 function normalizePhone(value: string) {
-  let digits = value.replace(/\\D/g, "");
+  let digits = value.split("").filter((character) => character >= "0" && character <= "9").join("");
   if (digits.startsWith("00")) digits = digits.slice(2);
   // Formato nacional uruguayo de celular: 09xxxxxxx -> 5989xxxxxxx.
   if (digits.length === 9 && digits.startsWith("09")) digits = "598" + digits.slice(1);
@@ -36,7 +36,7 @@ function supabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Falta configurar el acceso seguro a Supabase.");
-  return { url: url.replace(/\\/$/, ""), key };
+  return { url: url.endsWith("/") ? url.slice(0, -1) : url, key };
 }
 
 async function db(path: string, init: RequestInit = {}) {
