@@ -231,6 +231,13 @@ export default function AgendaPage() {
       .eq("id", appointment.id).eq("business_id", businessId);
     if (updateError) setError("No pudimos actualizar el turno: " + updateError.message);
     else {
+      if (status === "confirmed" || status === "canceled") {
+        void fetch("/api/whatsapp/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appointment_id: appointment.id })
+        }).catch(() => undefined);
+      }
       setAppointments(current => current.map(item => item.id === appointment.id ? { ...item, status } : item));
       setMessage(status === "completed" ? "Cliente marcado como atendido." : status === "canceled" ? "Turno cancelado. El horario quedó liberado." : "Estado del turno actualizado.");
     }
